@@ -1,0 +1,1225 @@
+{
+  "summary": "Map state-space/control/DSP concepts onto current LLM training+inference research; find unexploited gaps and adversarially check novelty",
+  "agentCount": 12,
+  "logs": [
+    "5/5 surveys returned; 22 raw gaps",
+    "6 candidates going to prior-art refutation"
+  ],
+  "result": {
+    "existing": [
+      {
+        "cluster": "ssm-architectures",
+        "existing": [
+          {
+            "concept": "Balanced truncation / Hankel singular values (Moore-style model reduction)",
+            "llm_application": "Post-training compression of diagonal S4 layers: balance each layer, keep states with the largest Hankel singular values, drop the rest.",
+            "citation": "Model Compression Method for S4 with Diagonal State Space Layers using Balanced Truncation, arXiv 2402.15993, 2024 (authors not shown in the results I saw)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2402.15993"
+          },
+          {
+            "concept": "Controllability/observability Gramians + balanced truncation applied during training",
+            "llm_application": "CompreSSM: computes per-channel Gramians and HSVs during training. The dominant HSVs keep their rank order, so low-HSV states are truncated early to speed up training. Mamba is handled with per-channel LTI surrogates because selective SSMs are not LTI.",
+            "citation": "The Curious Case of In-Training Compression of State Space Models, arXiv 2510.02823, 2025 (ICLR 2026 poster; project page by Makram Chahine)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2510.02823"
+          },
+          {
+            "concept": "Hankel-norm / nuclear-norm style regularization of the Hankel operator",
+            "llm_application": "Adds a penalty on the sum of HSVs during training so SSM layers become easy to compress. Reported up to 10x more compressible on Long Range Arena (LRA) with the error bounded by the truncated HSVs.",
+            "citation": "Hankel Singular Value Regularization for Highly Compressible State Space Models, arXiv 2510.22951, 2025 (a search snippet said NeurIPS 2025; venue not checked)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2510.22951"
+          },
+          {
+            "concept": "Empirical (data-driven) Gramians for a linear time-varying (LTV) system",
+            "llm_application": "GHOST: treats Mamba2 as LTV and ranks state channels by empirical controllability x observability on calibration data, with no backprop. Reported 50% state reduction at about +1 perplexity on WikiText-2, 130M-2.7B.",
+            "citation": "GHOST: Unmasking Phantom States in Mamba2 via Grouped Hidden-state Output-aware Selection & Truncation, arXiv 2602.11408, 2026",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2602.11408"
+          },
+          {
+            "concept": "Impulse-response energy (H2-like per-mode energy reflecting controllability, observability and damping)",
+            "llm_application": "AIRE-Prune: post-training, layer-adaptive pruning of SSM states scored by asymptotic impulse-response energy.",
+            "citation": "AIRE-Prune: Asymptotic Impulse-Response Energy for State Pruning in State Space Models, arXiv 2602.00534, 2026",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2602.00534"
+          },
+          {
+            "concept": "Balanced subspace projection (Kalman-style reachable and observable subspace) + Hankel-spectrum rank allocation",
+            "llm_application": "Mamba-2's scalar-times-identity transition commutes with any change of state basis, so balanced truncation applies exactly. Rank is allocated across layers by Hankel spectrum. At half state: +0.3 WikiText-2 PPL vs +1.6 for GHOST, 97% of recall kept. At quarter state, rank allocation keeps 77% of recall vs 5% for uniform rank.",
+            "citation": "Balanced State Subspaces with Spectral Rank Allocation for Mamba-2 State Compression, Shang Tingyu, Cao Wenfei, Han Zhi, arXiv 2610.36617, Oct 2026 (abstract page fetched)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2610.36617"
+          },
+          {
+            "concept": "Exact per-mode output decomposition (a Gram tensor) for a diagonal LTV system",
+            "llm_application": "Exact offline measurement of the error from dropping any set of modes in Mamba-1/2 and Falcon-Mamba-7B. Finds that the modes carrying signal shift with the input, driven mostly by B_t rather than the timestep. Input-scheduled pruning beats static Hankel rankings, but the paper claims no deployed savings.",
+            "citation": "An Exact Instrument for State Usage in Selective State-Space Models, and the Input-Driven Migration It Reveals, Raktim Bhattacharya, arXiv 2607.11796, Jul 2026 (abstract page fetched)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2607.11796"
+          },
+          {
+            "concept": "Controllability analysis (influence of input on later states, via backward recurrence)",
+            "llm_application": "Influence Score diagnostic on mamba-130m/2.8b: finds recency bias, influence concentrated in mid-to-late layers, and content-word focus only at the largest scale.",
+            "citation": "Controllability Analysis of State Space-based Language Model, Mohamed Mabrok, Yalda Zafari, arXiv 2511.17970, Nov 2025 (abstract page fetched)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2511.17970"
+          },
+          {
+            "concept": "Rational interpolation / model-order reduction, Hankel spectrum to pick order, modal (Prony-like) form",
+            "llm_application": "Distills pretrained Hyena long-convolution filters into low-dimensional SSM recurrences for O(1)-per-token generation. Reported 10x throughput vs Transformers at 1.3B.",
+            "citation": "Laughing Hyena Distillery: Extracting Compact Recurrences From Convolutions, Massaroli, Poli, Fu et al., NeurIPS 2023",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2310.18780"
+          },
+          {
+            "concept": "System identification / realization of a linear dynamical system (LDS), in the Ho-Kalman / ERA lineage",
+            "llm_application": "SpectraLDS: provable conversion of learned spectral transform unit (STU) filters into explicit LDS matrices, cutting generation cost from O(log^3 L) to O(log L) per token, using a fixed abstract Hankel matrix.",
+            "citation": "SpectraLDS: Provable Distillation for Linear Dynamical Systems, arXiv 2505.17868, 2025 (ICML 2026 listing titled 'Spectral Distillation: From Nonlinear Dynamics to Linear State-Space Models'; I did not confirm it is the same work)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2505.17868"
+          },
+          {
+            "concept": "Transfer-function (rational, numerator/denominator) parametrization of an LTI SSM",
+            "llm_application": "RTF: state-free FFT inference whose cost does not grow with state size, and which covers every LTI SSM (including dense-A ones). 35% faster training than S4 on LRA, and better perplexity when swapped into Hyena on WikiText103.",
+            "citation": "State-Free Inference of State-Space Models: The Transfer Function Approach, Parnichkun et al., ICML 2024",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2405.06147"
+          },
+          {
+            "concept": "Companion (controllable canonical) form of A",
+            "llm_application": "SpaceTime: a companion-matrix SSM that can represent autoregressive (AR) processes, with shift-plus-low-rank structure for O(d+l) compute and a closed-loop variant for long forecasting. Used for time series, not LLMs.",
+            "citation": "Effectively Modeling Time Series with Simple Discrete State Spaces, Zhang et al., ICLR 2023",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2303.09489"
+          },
+          {
+            "concept": "Eigenvalue (pole) placement and stability parametrization of A",
+            "llm_application": "LRU: diagonal complex A with |lambda| = exp(-nu) < 1, eigenvalues initialized on a ring near the unit circle, plus gamma = sqrt(1-|lambda|^2) normalization. Argues the eigenvalue distribution at init drives long-range memory.",
+            "citation": "Resurrecting Recurrent Neural Networks for Long Sequences, Orvieto et al., ICML 2023",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2303.06349"
+          },
+          {
+            "concept": "Pole location constraint: allowing negative real eigenvalues (range [-1,1] instead of [0,1])",
+            "llm_application": "Proves positive-eigenvalue linear RNNs cannot solve parity in finite precision. Extending Mamba/DeltaNet to [-1,1] enables state tracking, and products of Householder-like transitions can learn any regular language. Not compatible with the log-space cumulative-product trick used by Mamba2/GLA.",
+            "citation": "Unlocking State-Tracking in Linear RNNs Through Negative Eigenvalues, Grazzi, Siems et al., ICLR 2025",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2411.12537"
+          },
+          {
+            "concept": "Semiseparable matrices / state-space duality (structured LTV realization of a causal mixing matrix)",
+            "llm_application": "Mamba-2 (SSD): attention-like and recurrent computations as decompositions of semiseparable matrices. Linear attention is the special case A = I. Mamba-2's core layer is 2-8x faster than Mamba's selective SSM. Sieber et al. (arXiv 2405.15731, NeurIPS 2024) give a unified LTV 'Dynamical Systems Framework' and show softmax attention needs an infinite-dimensional state.",
+            "citation": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality, Dao & Gu, ICML 2024; also Sieber, Amo Alonso, Didier, Zeilinger, Orvieto, NeurIPS 2024",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2405.21060"
+          }
+        ]
+      },
+      {
+        "cluster": "observers-filtering",
+        "existing": [
+          {
+            "concept": "Recursive least squares / online regression (the core idea behind the Kalman filter's measurement update)",
+            "llm_application": "Shows linear attention, softmax attention, SSMs and online learners all doing regression at test time. Linear attention is described as an approximation to least squares that ignores how keys correlate; RLS-style models that account for those correlations win on non-stationary regression. This framing underlies most of the Kalman-style work below.",
+            "citation": "Test-time regression: a unifying framework for designing sequence models with associative memory, Ke Alexander Wang (with Jiaxin Shi, Emily B. Fox), 2025 (JMLR vol. 27, 2026)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2501.12352"
+          },
+          {
+            "concept": "Implicit online learning update, close to the normalized LMS / Kalman measurement update",
+            "llm_application": "Treats the SSM recurrence as the closed-form solution of an online associative-recall regression. Because the gain balances forgetting against learning, no separate forget gate is needed. Reported (by the authors) 1.8x sample efficiency over Mamba.",
+            "citation": "Longhorn: State Space Models are Amortized Online Learners, Bo Liu, 2024 (ICLR 2025)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2407.14207"
+          },
+          {
+            "concept": "Delta rule = LMS adaptive filter; gating = adaptive forgetting / weight decay",
+            "llm_application": "Reads the hidden state as a fast weight matrix that the delta rule updates by test-time SGD on an online regression loss, with the gate acting as adaptive weight decay. Used in production-grade hybrid LLM layers; Gated DeltaNet-2 (arXiv 2605.22791) splits the gate into separate erase and write gates.",
+            "citation": "Gated Delta Networks: Improving Mamba2 with Delta Rule, Songlin Yang, 2024 (ICLR 2025)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2412.06464"
+          },
+          {
+            "concept": "Full-covariance Kalman gain (steady-state assumption) solved as online ridge regression",
+            "llm_application": "Argues that DeltaNet, Gated DeltaNet and Kimi Delta Attention are Kalman-filter recurrences that assume the error covariance is the identity. GKA keeps the full covariance and uses Chebyshev iteration for stability in low precision. Authors report more than 10% relative gains on long-context RAG and LongQA up to 128k tokens.",
+            "citation": "Gated KalmaNet: A Fading Memory Layer Through Test-Time Ridge Regression, Liangzu Peng, 2025 (CVPR 2026 poster)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2511.21016"
+          },
+          {
+            "concept": "Information-form Kalman filter computed with an associative (parallel) scan; separate process and observation noise",
+            "llm_application": "A sequence mixer for language modeling that carries explicit belief-state uncertainty, has real transition dynamics, and trains in parallel. Unlike GKA it does not assume a steady state.",
+            "citation": "Kalman Linear Attention: Parallel Bayesian Filtering For Efficient Language Modelling and State Tracking, Vaisakh Shaj, 2026 (PMLR v306; EurIPS 2025 workshop)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2602.10743"
+          },
+          {
+            "concept": "Exact Bayesian filtering with mean and covariance propagated through the recurrent state",
+            "llm_application": "The 'Bayesian Layer' (linear-Gaussian) has linear attention, GLA, Mamba-2/SSD and DeltaNet as special cases. Distilling it into a pretrained 340M Gated DeltaNet improves RULER retrieval at matched compute. A secondary summary reports +3.2 on NIAH at 8k; not verified.",
+            "citation": "Memory by Design: Probabilistic Sequence Layers, Matthew Dowling, 2026",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2605.31163"
+          },
+          {
+            "concept": "RLS with Sherman-Morrison rank-1 inverse update",
+            "llm_application": "Treats the memory update as regularized least squares with an adaptive penalty matrix, keeping state norms bounded (authors report about 100x lower than linear attention at T=1000) and improving multi-query associative recall over DeltaNet.",
+            "citation": "Variational Linear Attention: Stable Associative Memory for Long-Context Transformers, Vishal Pandey, 2026",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2605.11196"
+          },
+          {
+            "concept": "Solving the least-squares problem exactly at every step (the batch-optimal RLS solution, computed by conjugate gradient)",
+            "llm_application": "MesaNet minimizes the in-context regression loss to optimality at each token with a chunkwise-parallel, numerically stable solver. It gets lower perplexity at billion-parameter scale, at the cost of extra inference FLOPs that vary with the input.",
+            "citation": "MesaNet: Sequence Modeling by Locally Optimal Test-Time Training, Johannes von Oswald, 2025 (ICLR 2026)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2506.05233"
+          },
+          {
+            "concept": "Hidden state as a learned model updated by a self-supervised gradient step (adaptive filter / online estimator)",
+            "llm_application": "TTT-Linear and TTT-MLP layers whose state is the weights of an inner model; they keep reducing perplexity past 16k context where Mamba stops improving.",
+            "citation": "Learning to (Learn at Test Time): RNNs with Expressive Hidden States, Yu Sun, 2024 (ICML 2025)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2407.04620"
+          },
+          {
+            "concept": "Surprise-weighted memory writes: a gradient-based analogue of the Kalman innovation, plus momentum",
+            "llm_application": "Long-term neural memory writes harder when the associative loss gradient (surprise) is large. The momentum term carries past surprise forward. The follow-up 'It's All Connected' (arXiv 2504.13173) splits these designs into four choices: objective, retention gate, memory architecture, optimizer.",
+            "citation": "Titans: Learning to Memorize at Test Time, Ali Behrouz, 2024/2025",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2501.00663"
+          },
+          {
+            "concept": "Transformers as implicit state estimators (in-context learning of a Kalman filter / EKF / particle filter)",
+            "llm_application": "Transformers trained on random state-space systems match the Kalman filter in linear-Gaussian settings and approach EKF and particle-filter accuracy in nonlinear ones. This is evidence that attention can learn optimal estimators in context.",
+            "citation": "Transformers as Implicit State Estimators: In-Context Learning in Dynamical Systems, Usman Akram (with Haris Vikalo), 2024 (TMLR 2026)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2410.16546"
+          },
+          {
+            "concept": "Attention derived as a robust batch / adaptive-filter estimator for a linear SDE, connected to the Kalman filter",
+            "llm_application": "Builds a learnable dynamics model into the attention weights. The batch maximum-likelihood estimator connects to the Kalman filter, and the appendix gives a recurrent form.",
+            "citation": "Adaptive Filter Attention (later retitled Robust Filter Attention), Racioppo, 2025",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2509.04154"
+          },
+          {
+            "concept": "Sequential Monte Carlo / particle filtering for decoding",
+            "llm_application": "Constrained generation framed as sampling from a product of experts, with SMC resampling and twist functions that fold in expensive potentials. Applied to code, text-to-SQL, goal inference and molecules. Library: genlm-control. Builds on Lew et al. 2023 (arXiv 2306.03081).",
+            "citation": "Syntactic and Semantic Control of Large Language Models via Sequential Monte Carlo, Loula, 2025 (ICLR 2025)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2504.13139"
+          },
+          {
+            "concept": "Switching linear dynamical system + Rao-Blackwellized particle filter as an observer of reasoning",
+            "llm_application": "Tracks an LLM's reasoning trajectory online with three latent modes (Normal, Insight, Backtrack). This is an observer for latent reasoning state. I saw only the conference listing, not the paper.",
+            "citation": "Reasoning as a Dynamical System: Online Monitoring of LLMs with Particle Filters, ICML 2026 (authors not confirmed)",
+            "maturity": "emerging",
+            "url": "https://icml.cc/virtual/2026/82621"
+          },
+          {
+            "concept": "Controllability / observability analysis of selective SSMs",
+            "llm_application": "Sparse Mamba pushes the A/B/C matrices toward controllable and observable canonical forms (authors report about 5% better perplexity). arXiv 2511.17970 defines a token Influence Score that approximates observability-weighted controllability in Mamba LMs.",
+            "citation": "Sparse Mamba: Introducing Controllability, Observability, And Stability To Structural State Space Models, Hamdan, 2024; plus Controllability Analysis of State Space-based Language Model, 2025 (arXiv 2511.17970)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2409.00563"
+          },
+          {
+            "concept": "Prediction-correction: an auxiliary state that accumulates residual errors (structurally close to a Luenberger observer, though the paper does not use that word)",
+            "llm_application": "Residual Linear Attention and Residual Delta Net add a second recurrent state that integrates past prediction errors and corrects the base readout, with gating and residual clipping. Improves language modeling and recall. Confirmed by fetching the abstract: no observer, Kalman or Luenberger language.",
+            "citation": "Enhancing Linear Attention with Residual Learning, Xunhao Lai, 2025",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2509.25223"
+          }
+        ]
+      },
+      {
+        "cluster": "training-as-control",
+        "existing": [
+          {
+            "concept": "PID controller as optimizer (SGD-momentum = PI controller; adding D term to cut overshoot)",
+            "llm_application": "General deep-net training. Not shown at LLM scale. Later continuous-time version PIDAO (Nature Communications, Nov 2024, found via DOAJ) and AdaPID variants that wrap Adam (IET CTA 2023; arXiv 2605.21968, May 2026).",
+            "citation": "A PID Controller Approach for Stochastic Optimization of Deep Networks, Wangpeng An et al. (CVPR 2018: the venue and year are from memory; the copy I found is on PolyU's repository)",
+            "maturity": "niche",
+            "url": "https://ira.lib.polyu.edu.hk/bitstream/10397/105602/1/An_Pid_Controller_Approach.pdf"
+          },
+          {
+            "concept": "Improved adaptive PID optimizer (AdaPID family) aimed at both overshoot and gradient variance",
+            "llm_application": "Deep-learning optimizer benchmarks. Search snippets show no LLM-scale pretraining.",
+            "citation": "An Improved Adaptive PID Optimizer with Enhanced Convergence and Stability for Deep Learning, arXiv 2605.21968 (2026; I did not check the authors)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2605.21968"
+          },
+          {
+            "concept": "Kalman filter as optimizer: the loss is a noisy measurement and the weights are the state",
+            "llm_application": "Image and NN training benchmarks. KOALA++ (NeurIPS 2025) models structured gradient covariance to make it scale. No LLM pretraining results seen.",
+            "citation": "KOALA: A Kalman Optimization Algorithm with Loss Adaptivity, Davtyan et al., arXiv 2107.03331 (2021); KOALA++, Xia, Davtyan, Favaro, arXiv 2506.04432 (NeurIPS 2025)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2506.04432"
+          },
+          {
+            "concept": "Kalman filtering of stochastic gradients for variance reduction, and Kalman-smoothed curvature/variance estimates for self-tuning step sizes",
+            "llm_application": "Small-scale SGD. arXiv 2011.04803 reports matching tuned optimizers but no clear gain on deep-learning tasks.",
+            "citation": "Kalman Gradient Descent: Adaptive Variance Reduction in Stochastic Optimization, arXiv 1810.12273 (2018); Self-Tuning Stochastic Optimization with Curvature-Aware Gradient Filtering, arXiv 2011.04803 (2020)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/1810.12273"
+          },
+          {
+            "concept": "Momentum treated as a (time-varying) low-pass filter on gradients, analyzed in the frequency domain, with a momentum filter that is scheduled during training (FSGDM)",
+            "llm_application": "Vision and some NLP training. Finding: high-frequency gradient components hurt late in training. The authors list extending the analysis to Adam as future work. A separate diffusion paper (arXiv 2606.04468) writes Adam's EMA as H(z)=(1-b1)/(1-b1 z^-1).",
+            "citation": "On the Performance Analysis of Momentum Method: A Frequency Domain Perspective, arXiv 2411.19671 (ICLR 2025)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2411.19671"
+          },
+          {
+            "concept": "Optimizers as Lur'e feedback loops (a known LTI system with a sector-bounded nonlinearity, the gradient). Integral quadratic constraints (IQC) give convergence rates through small SDPs and allow algorithm synthesis.",
+            "llm_application": "Convex and strongly-convex theory: GD, Nesterov, heavy-ball, ADMM. Not applied to Adam on LLM loss landscapes.",
+            "citation": "Analysis and Design of Optimization Algorithms via Integral Quadratic Constraints, Lessard, Recht, Packard, arXiv 1408.3595 (2014; SIAM J. Optim. 2016)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/1408.3595"
+          },
+          {
+            "concept": "Edge of stability: sharpness settles at the 2/eta stability boundary and self-stabilizes through cubic terms, i.e. a nonlinear limit cycle at the discrete-time stability margin. Follow-ups link loss spikes to Adam's preconditioner.",
+            "llm_application": "Explains catapults and loss spikes. 'Adaptive Preconditioners Trigger Loss Spikes in Adam' (arXiv 2506.04805). 'Edge Flow' (arXiv 2606.18080) argues spikes are a discretization artifact and suggests adaptive step size near EoS onset.",
+            "citation": "Self-Stabilization: The Implicit Bias of Gradient Descent at the Edge of Stability, Damian, Nichani, Lee, arXiv 2209.15594 (ICLR 2023)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2209.15594"
+          },
+          {
+            "concept": "Adaptive KL controller: a proportional, multiplicative, clipped controller that adjusts the KL coefficient beta to track a target KL",
+            "llm_application": "Standard in PPO-based RLHF: InstructGPT-era stacks, TRL, TorchRL AdaptiveKLController. Tuning it is cited as a pain point.",
+            "citation": "Fine-Tuning Language Models from Human Preferences, Ziegler et al., arXiv 1909.08593 (2019) (the paper was not retrieved this session; its controller is described in the TorchRL docs found)",
+            "maturity": "mainstream",
+            "url": "https://docs.pytorch.org/rl/0.9/reference/generated/torchrl.data.AdaptiveKLController.html"
+          },
+          {
+            "concept": "PI control of policy entropy (the plant output) through the loss coefficients on positive and negative samples, with a Lyapunov-based stability argument",
+            "llm_application": "Long-horizon RL training of LLMs, to prevent entropy collapse or explosion",
+            "citation": "EntroPIC: Towards Stable Long-Term Training of LLMs via Entropy Stabilization with Proportional-Integral Control, Kai Yang et al., arXiv 2511.15248 (Nov 2025)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2511.15248"
+          },
+          {
+            "concept": "PID-controlled adaptive thresholds with entropy-gated KL regulation and reward-velocity-based penalty adjustment",
+            "llm_application": "RLHF stability: targets PPO reward oscillation and sudden policy divergence. Single-author preprint.",
+            "citation": "SAFE: Stable Alignment Finetuning with Entropy-Aware Predictive Control for RLHF, Dipan Maity, arXiv 2602.04651 (Feb 2026)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2602.04651"
+          },
+          {
+            "concept": "PID Lagrangian: the standard dual-ascent multiplier update is integral-only control, which overshoots. Adding P and D terms damps it.",
+            "llm_application": "Safe and constrained RL (Safety Gym). It carries over directly to constrained RLHF and to any LLM training loss with a Lagrange multiplier. A 2024 follow-up gives an optimization view of PI multiplier updates.",
+            "citation": "Responsive Safety in Reinforcement Learning by PID Lagrangian Methods, Stooke, Achiam, Abbeel, arXiv 2007.03964 (ICML 2020); On PI Controllers for Updating Lagrange Multipliers in Constrained Optimization, arXiv 2406.04558 (2024)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2007.03964"
+          },
+          {
+            "concept": "Optimizer as a discrete-time feedback controller. Training cost = closed-loop H2 norm. Muon's advantage explained as equalizing per-mode contraction rates.",
+            "llm_application": "Explains Muon. Validated only on MNIST MLPs, and the paper presents this as a proposal.",
+            "citation": "Spectral Equalization Minimizes Total Training Energy: A Control-Theoretic Account of Muon's Advantage, Euijin Hong, ICML 2026 workshop 'High Dimensional Learning Dynamics' (poster)",
+            "maturity": "emerging",
+            "url": "https://icml.cc/virtual/2026/72395"
+          },
+          {
+            "concept": "Weight decay vs gradient updates reach a steady state (rotational equilibrium) in weight norm and angular update rate, i.e. a regulator setpoint set by eta and lambda",
+            "llm_application": "Explains why AdamW beats Adam+L2 and why LR changes upset equilibrium. arXiv 2506.02285 (FAIR) proposes corrected AdamW/SGD variants.",
+            "citation": "Rotational Equilibrium: How Weight Decay Balances Learning Across Neural Networks, Kosson, Messmer, Jaggi, arXiv 2305.17212 (ICML 2024)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2305.17212"
+          },
+          {
+            "concept": "Adaptive batch-size schedules: the batch size actuated from measured gradient statistics, which is close to closed-loop noise control",
+            "llm_application": "Llama-family pretraining up to about 3B (Lau et al.). Related: critical-batch-size work (arXiv 2505.23971) questions the gradient-noise scale as a proxy under Adam. arXiv 2610.02355 schedules by distance from initialization.",
+            "citation": "Adaptive Batch Size Schedules for Distributed Training of Language Models with Data and Model Parallelism, Lau et al., arXiv 2412.21124 (2024) (I quoted the full title from memory of the arXiv entry; the search confirmed the ID and topic)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2412.21124"
+          },
+          {
+            "concept": "Online data-mixture control: domain weights updated from loss or gradient feedback during pretraining (exponentiated gradient, bandits, loss reweighting)",
+            "llm_application": "LLM pretraining data mixing. Taxonomy in the survey arXiv 2505.21598. LARE (arXiv 2610.32141) tracks per-domain EMAs of loss. DGA (arXiv 2410.02498) uses gradient alignment.",
+            "citation": "AIOLI: A Unified Optimization Framework for Language Model Data Mixing, arXiv 2411.05735 (2024) (title from memory; ID confirmed)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2411.05735"
+          },
+          {
+            "concept": "Survey: control theory applied to deep learning (ResNets as control systems, universal approximation as controllability, transformers as consensus algorithms, backprop as optimal control, selective SSMs)",
+            "llm_application": "Architecture and training theory. The abstract does not mention Kalman filters, observers, or inference-time control, which supports those being gaps.",
+            "citation": "Deep learning from a control vantage point, Rodriguez Abella, Silvestre, Gharesifard, Tabuada, arXiv 2610.14385 (IEEE Control Systems, Oct 2026)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2610.14385"
+          }
+        ]
+      },
+      {
+        "cluster": "inference-steering-decoding",
+        "existing": [
+          {
+            "concept": "PID / feedback control (state feedback) on activations",
+            "llm_application": "Argues that standard activation steering is just a proportional controller, with the steering vector as the feedback signal, and proposes PID Steering that adds integral and derivative terms. Confirmed from the search snippet and the ICLR 2026 poster listing.",
+            "citation": "Activation Steering with a Feedback Controller, Dung V. Nguyen et al., 2025 (ICLR 2026)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2510.04309"
+          },
+          {
+            "concept": "Closed-loop PID with a measured error signal",
+            "llm_application": "A small redundancy classifier supplies the error signal, and a PID controller sets the steering coefficient for each chunk of reasoning on the residual stream. Search snippet reports GSM8K accuracy going from 85.7% to 89.6% with about 23% fewer tokens on R1-Distill-Qwen-1.5B (numbers not verified in the full paper).",
+            "citation": "Adaptive Activation Steering for Efficient LLM Reasoning via Closed-Loop PID Control, arXiv 2506.18831, 2025 (first author not captured)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2506.18831"
+          },
+          {
+            "concept": "LQR on a linear time-varying (LTV) system built from layer Jacobians, with setpoint tracking",
+            "llm_application": "Treats the layers as an LTV system and computes LQR feedback steering from layer-wise Jacobians, with bounds on tracking error. Reports gains on toxicity, truthfulness and jailbreak tasks, and argues that PID steering is effectively open-loop.",
+            "citation": "Local Linearity of LLMs Enables Activation Steering via Model-Based Linear Optimal Control, Skifstad, Yang, Chou, 2026 (ICML 2026, PMLR v306)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2604.19018"
+          },
+          {
+            "concept": "Closed-loop tracking with integral action and a stability gain region",
+            "llm_application": "CLABS tracks accumulated alignment against a target across generated tokens, uses an integral term to remove steady-state offset, and derives a gain region that guarantees stability under a linear steering-response model. Confirmed from the abstract.",
+            "citation": "Right Token, Right Time: From Per-Token Gating to Trajectory-Aware Activation Steering, Nima Eshraghi et al., Nov 2026",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2611.18274"
+          },
+          {
+            "concept": "Reachable set / controllability",
+            "llm_application": "Treats prompt engineering as optimal control. Defines k-epsilon controllability and measures empirically that prompts of 10 tokens or fewer can steer the model to the correct next token more than 97% of the time. Proves an upper bound on the reachable set for self-attention from the singular values of the weight matrices.",
+            "citation": "What's the Magic Word? A Control Theory of LLM Prompting, Aman Bhargava, Cameron Witkowski et al., 2023",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2310.04444"
+          },
+          {
+            "concept": "Observability of latent states",
+            "llm_application": "Studies whether an LLM's latent state can be observed from its output tokens, treating the LLM as a dynamical system. Finds that autoregressive transformer LLMs trained on text tokens are observable. Subtitle is partly inferred from a truncated search title.",
+            "citation": "Meanings and Feelings of Large Language Models: Observability of Latent States in Generative AI, Tian Yu Liu, Stefano Soatto et al., 2024",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2405.14061"
+          },
+          {
+            "concept": "Model predictive control (receding horizon)",
+            "llm_application": "Predictive-Decoding reweights next-token probabilities using rollouts that look ahead, framed as MPC, to avoid myopic errors in reasoning and planning. Snippet reports +7.2% on GSM8K and +25.3% on AlfWorld over ReAct.",
+            "citation": "Non-myopic Generation of Language Models for Reasoning and Planning, Chang Ma et al., 2024 (ICLR 2025)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2410.17195"
+          },
+          {
+            "concept": "Model predictive control for test-time alignment",
+            "llm_application": "Textual MPC sits between token-level guided decoding and whole-response refinement. It plans over sub-goals with a receding horizon to align outputs at inference time.",
+            "citation": "Test-Time Alignment for Large Language Models via Textual Model Predictive Control, Wang et al., 2025 (ICLR 2026)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2502.20795"
+          },
+          {
+            "concept": "Feedback regulation of perplexity (setpoint control)",
+            "llm_application": "Mirostat adapts top-k with a feedback loop to hold perplexity (surprise) near a target. A 2026 follow-up, Thermo Pulse (a preprint, not peer reviewed), sets temperature at each step with a clipped PD law on entropy and its first difference.",
+            "citation": "Mirostat: A Neural Text Decoding Algorithm that Directly Controls Perplexity, Sourya Basu et al., 2020 (ICLR 2021)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2007.14966"
+          },
+          {
+            "concept": "Optimal stopping / threshold policy (an MDP, an estimation problem in disguise)",
+            "llm_application": "SpecDec++ frames the choice of draft length in speculative decoding as an MDP, shows the optimal policy is a threshold, and trains a head that predicts acceptance. Snippet reports a 2.04x speedup on Alpaca. AdaEDL, SpecKV and Pacer estimate acceptance from draft entropy or confidence. None of these uses a recursive filter.",
+            "citation": "SpecDec++: Boosting Speculative Decoding via Adaptive Candidate Lengths, Kaixuan Huang et al., 2024 (ICML 2024)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2405.19715"
+          },
+          {
+            "concept": "Predictor-guided control of reasoning length",
+            "llm_application": "A lightweight predictor models a Gamma distribution over the remaining reasoning length and uses it to reshape token probabilities toward a thinking budget, as a soft alternative to hard truncation. BudgetThinker (2508.17196) instead trains the model to follow budget control tokens. Neither is an explicit closed-loop controller with a tracking error.",
+            "citation": "Steering LLM Thinking with Budget Guidance, arXiv 2506.13752, 2025",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2506.13752"
+          },
+          {
+            "concept": "Balanced truncation / Hankel singular values (minimal realization)",
+            "llm_application": "Compresses the state dimension of S4 and Mamba models with Gramian-based balanced truncation, including during training (CompreSSM, 2510.02823). A Hankel-singular-value regularizer (2510.22951) makes layers up to 10x more compressible on Long Range Arena. 2610.36617 extends this to Mamba-2. This work covers SSMs only, not transformer KV caches.",
+            "citation": "Model Compression Method for S4 with Diagonal State Space Layers using Balanced Truncation, arXiv 2402.15993, 2024",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2402.15993"
+          },
+          {
+            "concept": "Low-rank / SVD model-order reduction of the KV cache",
+            "llm_application": "LoRC compresses the key and value projections to low rank, progressively, accounting for how error accumulates across layers. KQ-SVD (2512.05916) gives guarantees on attention fidelity, and iS-KV (2610.02815) runs an online block-incremental SVD. These are one-sided reductions, not Gramian-balanced ones (inferred from the abstracts).",
+            "citation": "LoRC: Low-Rank Compression for LLMs KV Cache with a Progressive Compression Strategy, arXiv 2410.03111, 2024",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2410.03111"
+          },
+          {
+            "concept": "Estimation / importance sampling for token eviction",
+            "llm_application": "Treats KV eviction as estimating an expectation over cached entries. Proves that choosing the optimal subset is NP-complete, and replaces deterministic top-k (a biased, zero-variance estimator) with self-normalized importance sampling. Related: VaSE (stochastic eviction, 2606.03928) and Nexus (weighted reservoir sampling, 2606.23961).",
+            "citation": "A Probabilistic Interpretation of KV Cache Eviction, UCLA StarAI (Geh et al., inferred from the PDF filename), Aug 2026",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2608.28293"
+          },
+          {
+            "concept": "Survey: control theory and LLMs",
+            "llm_application": "Sorts the field into three parts: LLMs for control, control for LLMs (input optimization, model editing, activation engineering), and LLMs modeled as state-space systems with controllability and observability. A good map of what already exists.",
+            "citation": "When control meets large language models: From words to dynamics, Komeil Nosrati et al., 2026 (Eng. Appl. of AI 178)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2602.03433"
+          }
+        ]
+      },
+      {
+        "cluster": "dsp-image-processing",
+        "existing": [
+          {
+            "concept": "Sampling / frequency interpolation: RoPE dimensions as sinusoids at different wavelengths, scaled per band (PI vs NTK vs ramp-blended NTK-by-parts)",
+            "llm_application": "YaRN extends RoPE context windows by interpolating low-frequency (long-wavelength) dimensions and leaving high-frequency ones mostly untouched, plus an attention temperature; reports SOTA extension with <0.1% of pretraining data. Basically band-wise resampling, though the paper does not use the word 'aliasing'.",
+            "citation": "YaRN: Efficient Context Window Extension of Large Language Models, Peng et al., 2023 (arXiv 2309.00071)",
+            "maturity": "mainstream",
+            "url": "https://arxiv.org/abs/2309.00071"
+          },
+          {
+            "concept": "Nyquist / aliasing limit and phase modulation",
+            "llm_application": "Treats RoPE as phase modulation on a bank of oscillators. Derives a Nyquist-like aliasing bound on unambiguous context length, a DC-stability bound on the lowest frequencies, and a floating-point-precision upper bound on the RoPE base.",
+            "citation": "Rotary Positional Embeddings as Phase Modulation: Theoretical Bounds on the RoPE Base for Long-Context Transformers, 2026 (arXiv 2602.10959). Authors not checked.",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2602.10959"
+          },
+          {
+            "concept": "Non-uniform DFT, spectral leakage, truncating harmful frequency components",
+            "llm_application": "FoPE argues RoPE implicitly does a non-uniform DFT and that linear layers, activations and undertrained low-frequency components cause 'spectral damage'. It models each dimension as a Fourier series and zeroes the undertrained components to improve length generalization. Follow-up CoPE (arXiv 2602.05258) attenuates low frequencies softly instead of clipping them, explicitly to avoid spectral leakage.",
+            "citation": "Fourier Position Embedding: Enhancing Attention's Periodic Extension for Length Generalization, Hua et al., ICML 2025 (arXiv 2412.17739)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2412.17739"
+          },
+          {
+            "concept": "Frequency bands, band energy",
+            "llm_application": "Finds a high-norm 'frequency band' in the low-frequency RoPE dimensions that survives position interpolation. The RoPE base trades interpolation against extrapolation.",
+            "citation": "Frequency Bands in RoPE: Base Frequency and Context Length Shape the Interpolation-Extrapolation Trade-off, ICLR 2026 poster (authors not checked)",
+            "maturity": "emerging",
+            "url": "https://iclr.cc/virtual/2026/poster/10009678"
+          },
+          {
+            "concept": "Long-convolution (FIR-like) filters evaluated by FFT; implicit filter parametrization",
+            "llm_application": "Hyena replaces attention with long convolutions whose filters are generated by an MLP, interleaved with data-controlled gating, all evaluated with FFT convolution. Reports Transformer quality with 20% less training compute at 2K, and 100x speedup over attention at 64K.",
+            "citation": "Hyena Hierarchy: Towards Larger Convolutional Language Models, Poli et al., ICML 2023 (arXiv 2302.10866)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2302.10866"
+          },
+          {
+            "concept": "FIR to IIR conversion / rational interpolation / model-order reduction (minimal realization)",
+            "llm_application": "Distills each trained long-convolution filter into a compact linear state-space recurrence after training, using rational interpolation and model-order reduction. Reports 10x throughput over Transformers at 1.3B with no quality loss. This is classic 'fit a low-order IIR to a long FIR'.",
+            "citation": "Laughing Hyena Distillery: Extracting Compact Recurrences From Convolutions, Massaroli, Poli, Fu et al., NeurIPS 2023 (arXiv 2310.18780)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2310.18780"
+          },
+          {
+            "concept": "Sigma-delta modulation / noise shaping with oversampling",
+            "llm_application": "Upsamples LLM weights, then sigma-delta quantizes them to 1 or 1.58 bits, with Hadamard smoothing. The feedback loop pushes quantization noise out of band. Applies to weights only.",
+            "citation": "SDQ-LLM: Sigma-Delta Quantization for 1-bit LLMs of any size, 2025 (arXiv 2510.03275)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2510.03275"
+          },
+          {
+            "concept": "Error diffusion / error feedback in sequential rounding (the GPTQ family)",
+            "llm_application": "Post-training quantization that alternates error correction and error diffusion with optimal update rules. It also corrects error inherited from earlier quantized layers, covering weights, activations and KV cache at 4 bits or less on Llama3 and Qwen3. GPTQ is the ancestor: column-sequential rounding with Hessian-weighted feedback into the unquantized columns.",
+            "citation": "Qronos: Correcting the Past by Shaping the Future... in Post-Training Quantization, Zhang, Zhang, Colbert, Saab, ICLR 2026 (arXiv 2505.11695)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2505.11695"
+          },
+          {
+            "concept": "Floyd-Steinberg-style error diffusion (halftoning) used as an optimizer",
+            "llm_application": "Replaces the full-precision latent weight in binary-weight LM training with a 2-8 bit residual buffer updated by stochastic rounding, a 'residual-carrying loop from image halftoning'. Training state drops from ~97 to 3-9 bits per weight, within -2.3% to +2.9% loss up to 19M parameters. Small-scale, workshop paper.",
+            "citation": "Error Diffusion Replaces Latent Weights: Training Binary-Weight Language Models on a Few Bits of Dithered State, Bonin, Oct 2026 (arXiv 2610.34566; NeurIPS 2026 SLM-Agents workshop)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2610.34566"
+          },
+          {
+            "concept": "Dither (deterministic low-discrepancy, golden-ratio) vs stochastic rounding vs round-to-nearest under recursion",
+            "llm_application": "Quantized Mamba/hybrid recurrent state caches: errors feed back through the recurrence. Golden-ratio deterministic dither beats stochastic rounding and RTN over long decodes. RTN drops small updates (a dead-zone effect), looks fine in short evals and diverges in long ones.",
+            "citation": "Low-Discrepancy Dither for Quantized Recurrent State Caches, Khilar, Sep 2026 (arXiv 2609.39185)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2609.39185"
+          },
+          {
+            "concept": "Transform coding: DCT along the sequence axis with low-pass truncation (decimation)",
+            "llm_application": "Finds KV-cache energy concentrated in low frequencies along the sequence. Iteratively DCTs the cache, drops high-frequency coefficients and keeps sink tokens uncompressed. Extends LLaMA-2-7B to 256K with minimal training.",
+            "citation": "FreqKV: Key-Value Compression in Frequency Domain for Context Window Extension, ICLR 2026 (arXiv 2505.00570). Authors not checked.",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2505.00570"
+          },
+          {
+            "concept": "Wavelet analysis / multiresolution for KV cache",
+            "llm_application": "Uses a wavelet transform to analyze how token contributions vary with position, then builds a tree-structured, smoothly decaying KV compression for prefill and decode. WaveFilter (arXiv 2606.00724) does wavelet-guided KV filtering for diffusion LLMs.",
+            "citation": "TreeKV: Smooth Key-Value Cache Compression with Tree Structures, 2025 (arXiv 2501.04987)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2501.04987"
+          },
+          {
+            "concept": "Haar wavelet / multiresolution structure inside the network",
+            "llm_application": "Applies a Haar wavelet transform to intermediate decoder embeddings to add multi-scale structure. Reports 40-60% pretraining speedup with no extra parameters. Related: Hierarchical Resolution Transformers (arXiv 2509.20581) and WNet wavelet token mixer (arXiv 2610.04720).",
+            "citation": "WaveletGPT: Wavelets Meet Large Language Models, 2024 (arXiv 2409.12924)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2409.12924"
+          },
+          {
+            "concept": "Spectral analysis of hidden-state trajectories / graph signal processing",
+            "llm_application": "Hallucination detection: an FFT across layers of hidden activations, using the dominant non-DC component as a feature, reports >10 points gain on TruthfulQA (arXiv 2509.13154). A graph-signal-processing view of attention (arXiv 2510.19117) finds reliable outputs concentrate in low graph frequencies and errors show high-frequency energy. EigenTrack (arXiv 2509.15735) streams activation spectra against Marchenko-Pastur.",
+            "citation": "HSAD Fourier hidden-state hallucination detection, 2025 (arXiv 2509.13154); A Graph Signal Processing Framework for Hallucination Detection in LLMs, 2025 (arXiv 2510.19117)",
+            "maturity": "emerging",
+            "url": "https://arxiv.org/abs/2509.13154"
+          },
+          {
+            "concept": "Anti-aliasing low-pass filtering before token downsampling",
+            "llm_application": "Exists for vision and audio transformers, not text LMs. Examples: an Aliasing Reduction Module with a low-pass filter bank for ViT (arXiv 2110.15156), Alias-Free ViT (arXiv 2510.22673), and aliasing-aware patch embedding for audio (arXiv 2512.03637). EchoingPixels (arXiv 2512.10324) handles positional aliasing under token reduction in audio-visual LLMs. No text-LLM token-pooling or KV-merging paper with explicit anti-alias design turned up.",
+            "citation": "Blending Anti-Aliasing into Vision Transformer, Qian et al., 2021 (arXiv 2110.15156)",
+            "maturity": "niche",
+            "url": "https://arxiv.org/abs/2110.15156"
+          }
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "c1",
+        "title": "Noise-shaped (sigma-delta) KV-cache quantization along the sequence axis, with a Wiener post-filter arm",
+        "idea": "Merges two surveyor candidates: sigma-delta KV quantization and the Wiener post-filter. When quantizing V (then K) to 2-3 bits, carry each channel's rounding residual into the next token before rounding (first- or second-order error feedback). This pushes quantization noise to high sequence frequencies, where KV energy is low and where softmax averaging partly cancels it. Second arm: dequantization noise variance is known exactly (step^2/12), so apply a per-frequency Wiener gain S/(S+N) in the DCT domain over token blocks. This is the MMSE-optimal soft version of FreqKV's hard truncation. Both are training-free, cost one register per channel, and stack on KIVI/KVQuant-style per-channel scales.",
+        "control_concept": "Sigma-delta modulation / noise shaping (error-feedback filter), Wiener filtering with known noise PSD",
+        "closest_prior_work": "SDQ-LLM (arXiv 2510.03275, weights only); Low-Discrepancy Dither for SSM state caches (arXiv 2609.39185); SQuat (arXiv 2503.24358, error feedback within a token, not across tokens); ADKV (delta coding, not noise shaping); FreqKV (arXiv 2505.00570, brick-wall DCT truncation); KVLinC (arXiv 2510.05373, learned correction). Surveyors' 'no KV quantizer feeds error across tokens' comes from two targeted searches. Inferred, not exhaustive.",
+        "first_experiment": "Llama-3.2-1B, hook the KV cache in pure PyTorch. Quantize V, then K, to 2 and 3 bits per channel with (a) RTN, (b) stochastic rounding, (c) first-order error feedback along tokens, (d) second-order feedback, (e) RTN plus a block-DCT Wiener post-filter over 256-token blocks, (f) (c) plus (e). Metrics: per-layer attention-output MSE against fp16, WikiText-2 PPL, needle-in-a-haystack. Log per-head attention entropy to test the predicted correlation: larger gain on diffuse heads, little or none on peaked heads, which is the main risk for K.",
+        "effort": "days",
+        "rationale": "Highest novelty x payoff / effort. KV memory is the dominant inference cost at long context, the method is a few lines with no kernel needed for the study, and an answer can come in about a week. Explicit falsifier: if attention is mostly peaked, noise shaping on K gives nothing. Ranked first because both arms share one harness.",
+        "check": {
+          "verdict": "partially-explored",
+          "prior_art": [
+            {
+              "citation": "Shin, 'Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs', arXiv 2611.38968 (Nov 2026)",
+              "url": "https://arxiv.org/html/2611.38968",
+              "overlap": "Closest mechanism. First-order error feedback (r_t = (S_t + r_{t-1}) - Q(.)) carried across decode steps, but applied ONLY to the recurrent GDN state. I read the HTML: KV entries are quantized once with no residual, and the paper says 'KV errors are independent across tokens.' So it shows the cross-time residual carry works for cache-like state, and confirms nobody has applied it to KV here. It does not mention noise shaping or Wiener filtering."
+            },
+            {
+              "citation": "Khilar, 'Low-Discrepancy Dither for Quantized Recurrent State Caches', arXiv 2609.39185 (Sep 2026)",
+              "url": "https://arxiv.org/abs/2609.39185",
+              "overlap": "Deterministic Weyl dither for rounding recurrent state caches over long generations. Same goal (stop round-to-nearest from drifting over time), but uses dither, not error feedback. The abstract covers recurrent state, not KV."
+            },
+            {
+              "citation": "Keung, Cui, Ma, Cid-Sueiro, Cheng, 'Revisiting Error Feedback for Model Quantization', arXiv 2610.18139 (Oct 2026)",
+              "url": "https://arxiv.org/abs/2610.18139",
+              "overlap": "Explicit sigma-delta-style causal error-feedback quantizer with optimized feedback coefficients, tested on LMs. From the abstract it appears to target weights (it compares itself to GPTQ/LDLQ), not KV or the sequence axis. I did not read the full text."
+            },
+            {
+              "citation": "SDQ-LLM, arXiv 2510.03275 (surveyor-supplied; I did not re-fetch it)",
+              "overlap": "Sigma-delta quantization of LLM weights only, per the surveyor. Not re-verified this session."
+            },
+            {
+              "citation": "Wang et al., 'Resonating with RoPE: Spectral Quantization for High-Fidelity Key Cache Compression' (SpectrumQuant), ACL 2026 long.1732",
+              "url": "https://aclanthology.org/2026.acl-long.1732/",
+              "overlap": "DCT-domain key-cache quantization with frequency-dependent bit allocation and 'high-frequency pre-emphasis'. Pre-emphasis/de-emphasis is the open-loop relative of noise shaping, and it overlaps the spectral-shaping half of c1. The abstract does not say which axis the DCT runs on and has no error feedback or Wiener/MMSE reconstruction. I did not read the full PDF."
+            },
+            {
+              "citation": "FreqKV, arXiv 2505.00570",
+              "url": "https://arxiv.org/abs/2505.00570",
+              "overlap": "Token-axis DCT with hard truncation of high frequencies, based on the observation that KV energy sits at low frequencies. This is the brick-wall baseline that the Wiener arm would soften. I found no MMSE version."
+            },
+            {
+              "citation": "Wang et al., 'SQuat: Subspace-orthogonal KV Cache Quantization', arXiv 2503.24358",
+              "url": "https://arxiv.org/html/2503.24358v1",
+              "overlap": "GPTQ-like sequential error compensation inside a key vector (across channels), keeping the residual orthogonal to the query subspace. This is error feedback, but across channels, not tokens."
+            },
+            {
+              "citation": "ADKV (NeurIPS 2026 poster 150885) and CacheGen, arXiv 2310.07240",
+              "url": "https://neurips.cc/virtual/2026/poster/150885",
+              "overlap": "Exploit token-to-token correlation in the KV cache through delta/predictive coding (DPCM-like), not noise shaping. DPCM is the open-loop sibling of sigma-delta, so these are the nearest temporal-structure work."
+            },
+            {
+              "citation": "'Quantized Keys Steal Attention: Bias Correction for KV-Cache Compression in Video Diffusion', arXiv 2605.26266 (May 2026)",
+              "url": "https://arxiv.org/pdf/2605.26266",
+              "overlap": "Training-free analytic correction: zero-mean key noise, passed through exp, inflates softmax partition mass (a Jensen bias). It is an estimation-theory correction like the Wiener arm. It also undercuts c1's claim that softmax averaging cancels high-frequency noise for K, because shaping moves noise power to other frequencies without removing it, and the bias depends on that power."
+            },
+            {
+              "citation": "KVLinC, arXiv 2510.05373; Twin-Turbo Quantizer (NeurIPS 2026, 173778); HyperQuant, arXiv 2606.23406",
+              "url": "https://arxiv.org/pdf/2510.05373",
+              "overlap": "KVLinC uses learned linear correction of key error. Twin-Turbo decorrelates KV blocks along the temporal axis (rank-1 plus residual) but, per its abstract, has no feedback loop. HyperQuant has a subtractive dither option for KV but no cross-token feedback. Adjacent, not the same mechanism."
+            }
+          ],
+          "remaining_angle": "I ran 11 searches using both control and ML vocabulary: sigma-delta, noise shaping, error feedback, error diffusion, dither, Wiener, linear MMSE, and MMSE dequantization. None found a KV-cache quantizer that carries each channel's rounding residual into the next token, first- or second-order, so that quantization noise lands at high sequence frequencies. None found a Wiener/LMMSE post-filter (gain S/(S+N), noise variance step^2/12) applied to dequantized KV over token blocks. Two findings narrow the gap rather than close it. 2611.38968 applies exactly this residual carry to recurrent state, and states that KV errors are left independent across tokens. 2610.18139 and SDQ-LLM do sigma-delta-style feedback for weights. So both arms look unclaimed, but each is one step from existing work. Open questions to test: (1) Does shaped noise in K actually help? Softmax is nonlinear, and 2605.26266 shows zero-mean key noise biases attention mass through its power, so V-first is the safer bet. (2) RoPE puts high-frequency content on the key token axis (SpectrumQuant's premise), which may break the assumption that KV energy is low at high frequencies, again for K. (3) Error feedback can be unstable or overload with per-channel group scales at 2 bits. Second-order loops need the residual clipped. (4) Sparse or top-k attention reads only a few tokens, and that defeats the averaging argument. (5) The Wiener arm needs S(f) per head and channel, estimated from prefill. It should be compared against SpectrumQuant's pre-emphasis and against KIVI's full-precision recent-token window. Novelty claims rest on searches, not exhaustive reading. I did not read the full texts of SpectrumQuant, 2610.18139 or ADKV, and the SDQ-LLM details come from the surveyor without re-verification.",
+          "confidence": "medium"
+        }
+      },
+      {
+        "id": "c2",
+        "title": "Innovation (NIS) consistency monitor for delta-rule / linear-attention memory, then event-triggered correction",
+        "idea": "Merges the NIS-monitor and event-triggered Luenberger candidates. Delta-rule layers already compute an innovation v_t - S_{t-1} k_t at every step. Normalize it by a running (or, in KLA/GKA-style layers, predicted) covariance to get a per-head, per-token chi-squared consistency statistic. Phase 1: test whether it predicts retrieval failure. Phase 2: close the loop. When NIS exceeds its bound, either raise forgetting (adaptive noise estimation) or re-read the top-k past (k, v) pairs from an off-device buffer as corrective measurements (event-triggered Luenberger correction).",
+        "control_concept": "Kalman-filter consistency testing (NIS / chi-squared), fault detection, event-triggered estimation / Luenberger output injection",
+        "closest_prior_work": "Titans surprise metric (arXiv 2501.00663, raw gradient, not normalized and not used as a statistical test); Kalman Linear Attention (2602.10743); Memory by Design Bayesian Layer (2605.31163); SR-TTT (arXiv 2603.06642); Memory Caching of RNN states (arXiv 2602.24281, open-loop); What Attention Recalls and Recurrence Controls in Hybrid LMs (arXiv 2609.04434). The gap is inferred from about 20 searches.",
+        "first_experiment": "Phase 1 (days): take a small public Gated DeltaNet checkpoint (fla-org ecosystem; availability unconfirmed) and log the normalized innovation per head. On MQAR and RULER NIAH, compute the AUROC of NIS at query and answer tokens for predicting retrieval failure. Phase 2 (only if AUROC > ~0.7): train a 2-4 layer DeltaNet on synthetic MQAR and add NIS-triggered re-reads of the top-8 buffered (k, v) pairs. Plot recall against re-read count, compared with no correction, random re-reads, and one full-attention layer.",
+        "effort": "days for the monitor; weeks for the closed-loop correction",
+        "rationale": "Nearly free to compute in existing layers. Phase 1 is a cheap, sharp yes/no. A positive result produces both a hallucination/retrieval-risk signal and a principled middle ground between pure recurrence and fixed hybrid attention ratios. Ranked second because the payoff is conditional on the AUROC result.",
+        "check": {
+          "verdict": "partially-explored",
+          "prior_art": [
+            {
+              "citation": "SR-TTT (Swamynathan V P, arXiv 2603.06642, Feb 2026)",
+              "url": "https://arxiv.org/html/2603.06642v1",
+              "overlap": "Closest to Phase 2. A token is flagged when its TTT reconstruction loss ||z_t - v_t||^2 (the innovation, squared) exceeds an EMA of the running 95th percentile, plus a chunk-level condition. Flagged (k,v) pairs go to a residual cache that attention reads back additively. This is a self-normalized surprise threshold that routes to exact memory. It has no covariance, Kalman framing or chi-squared calibration. I confirmed the threshold definition by fetching the paper."
+            },
+            {
+              "citation": "HOLA: A Hippocampus for Linear Attention (arXiv 2607.02303, 2026)",
+              "url": "https://huggingface.co/papers/2607.02303.md",
+              "overlap": "Calls the delta-rule residual 'the innovation in the Kalman sense'. It ranks tokens by the raw beta*||e|| and keeps the top-64 exact (k,v) in a side cache that is read at every step. So innovation-driven retention of past pairs is already done. The score is unnormalized, there is no statistical test, and the read is not event-triggered. I confirmed this from the fetched paper text, which did not list authors."
+            },
+            {
+              "citation": "AMOR: Entropy-Based Metacognitive Gate for Dynamic SSM-Attention Switching (arXiv 2602.13215)",
+              "url": "https://arxiv.org/html/2602.13215v1",
+              "overlap": "Event-triggered correction in spirit. Sparse attention over a cache of SSM states fires only when the SSM's prediction entropy is high, on about 22% of positions according to the search summary. The trigger is output entropy, not normalized state innovation. I have only seen the search summary, not the full paper."
+            },
+            {
+              "citation": "Kalman Delta Networks: Uncertainty-aware Associative Memory (arXiv 2609.07816, Sep 2026)",
+              "url": "https://arxiv.org/pdf/2609.07816",
+              "overlap": "Delta-rule memory as a linear-Gaussian SSM. It computes the innovation covariance gamma = r + k^T P k in the gain denominator. That is exactly the normalizer NIS would need, but the paper uses it only to scale writes. I found no NIS, no consistency test and no failure prediction or retrieval trigger. Noise r is learned, not adapted online. I fetched about the first 100k of 125k characters."
+            },
+            {
+              "citation": "Memory by Design: Probabilistic Sequence Layers (Dowling, Jeon, Savin, Park; arXiv 2605.31163, May 2026)",
+              "url": "https://huggingface.co/papers/2605.31163.md",
+              "overlap": "Carries the predicted readout variance and labels beta_t 'innovation precision'. Gains decay as evidence accumulates, which is a form of adaptive forgetting. The authors say the covariance 'is not exposed to downstream uncertainty-aware losses or calibration' and leave that to future work. That is the opening Phase 1 would fill (confirmed from fetched text)."
+            },
+            {
+              "citation": "Kalman Linear Attention (Shaj et al., arXiv 2602.10743, ICML 2026 / PMLR v306)",
+              "url": "https://arxiv.org/abs/2602.10743",
+              "overlap": "An information-form Kalman layer with explicit belief uncertainty and precision-ratio gates. It provides a predicted covariance that NIS could be computed from. No consistency monitoring is reported in the search summaries. I did not read the full text."
+            },
+            {
+              "citation": "Gated KalmaNet (Peng et al., arXiv 2511.21016, CVPR 2026)",
+              "url": "https://arxiv.org/abs/2511.21016v2",
+              "overlap": "Tracks the full error covariance for the exact Kalman gain and uses adaptive regularization, scaled to 32B. Like KLA, it has the covariance but no reported NIS test or event-triggered re-read (based on search summaries only)."
+            },
+            {
+              "citation": "Titans (arXiv 2501.00663) and ATLAS (arXiv 2505.23735)",
+              "url": "https://arxiv.org/html/2501.00663v1",
+              "overlap": "Use the gradient-based 'surprise' to gate memory writes. Not normalized and not a statistical test, so they are a weaker precursor."
+            },
+            {
+              "citation": "NDR-SHKF (arXiv 2605.18704, May 2026); Sage-Husa adaptive forgetting literature (e.g. MDPI Applied Sciences 2025, doi 10.3390/app15041731)",
+              "url": "https://arxiv.org/pdf/2605.18704",
+              "overlap": "Established in classical and neural filtering: innovation-based adaptive forgetting and noise estimation, including forgetting factors set from innovation variance versus its predicted trace. That is exactly the Phase 2 'raise forgetting' mechanism, but I found it only for UAV and navigation filters, not inside LM sequence layers."
+            }
+          ],
+          "remaining_angle": "I ran 13 searches and fetched 5 pages. Phase 1 looks open. I found no paper that computes NIS or a chi-squared statistic per head and per token from a delta-rule or Kalman layer's own innovation covariance, which KDN's gamma = r + k^T P k already provides. I also found none that tests whether this statistic is calibrated, for example whether its mean equals the degrees of freedom on in-distribution text, or whether it predicts retrieval failure on MQAR, RULER or NIAH. Memory by Design explicitly leaves covariance calibration to future work. KLA, GKA and KDN all expose the needed covariance, so Phase 1 is cheap: about one extra line per layer on released checkpoints and code. Phase 2 is only incremental novelty. SR-TTT (innovation over a running-percentile threshold, then cache), HOLA (innovation-ranked exact KV store) and AMOR (uncertainty-gated sparse attention) already close the loop, and innovation-driven adaptive forgetting is standard Sage-Husa practice outside LMs. What remains for Phase 2: (a) replace these heuristic triggers with a statistically calibrated NIS trigger that adapts to each head's predicted covariance, and compare it head to head against SR-TTT's EMA-95th-percentile threshold and AMOR's entropy gate; (b) innovation-driven online adaptation of r/forgetting inside KDN- or GKA-style layers, where the noise is currently learned but fixed per token. One gap in my evidence: I did not read 'What Attention Recalls and Recurrence Controls' (arXiv 2609.04434) or the last 25k characters of KDN.",
+          "confidence": "medium"
+        }
+      },
+      {
+        "id": "c3",
+        "title": "Lock-in frequency-response identification of the training loop as a stability-margin early warning",
+        "idea": "Inject a small sinusoidal (or PRBS) dither into the learning rate. Demodulate the loss and gradient norm at the dither frequency with a lock-in detector to get a running complex loop gain G(f, t). Because edge-of-stability theory puts training at the discrete-time stability boundary, a measured gain or phase margin should shrink before loss spikes. That gives a cheap early warning and, later, a signal for automatic LR back-off.",
+        "control_concept": "System identification (frequency response, lock-in detection, PRBS), gain/phase margins, Nyquist stability",
+        "closest_prior_work": "Damian et al. self-stabilization (arXiv 2209.15594); Edge Flow (arXiv 2606.18080, adaptive step near EoS onset); Adam preconditioners trigger loss spikes (arXiv 2506.04805). The surveyor's system-ID search returned only the reverse direction (neural nets used for system ID). Inferred gap.",
+        "first_experiment": "nanoGPT at 124M or smaller on OpenWebText or Shakespeare. LR multiplied by (1 + 0.02 sin(2*pi*f*t)) for f in {1/50, 1/200, 1/1000} per step. Sliding-window demodulation of loss and grad-norm. Raise the base LR in stages until spikes occur. Compare lead time and false-alarm rate of |G| and phase trends against a grad-norm EMA and Hessian power-iteration sharpness. Success means equal or earlier warning at much lower cost than power iteration.",
+        "effort": "weeks (small compute: one GPU)",
+        "rationale": "Likely the most genuinely novel framing in the set, with a high payoff for large-run reliability, since spikes waste a lot of compute. Uses an instrument (lock-in amplifier) that ML practitioners do not reach for. Effort is mostly sweep time, not engineering.",
+        "check": {
+          "verdict": "partially-explored",
+          "prior_art": [
+            {
+              "citation": "Kalra, Gagnon-Audet, Gromov, Mediratta, Niu, Miller, Shvartsman, 'A Scalable Measure of Loss Landscape Curvature for Analyzing the Training Dynamics of LLMs', arXiv 2601.16979 (Jan 2026; NeurIPS 2026 poster page found)",
+              "url": "https://arxiv.org/abs/2601.16979",
+              "overlap": "Closest functional overlap (confirmed from abstract and search snippets). It probes the learning rate in the middle of a run: a line search along the update direction finds eta_c, the smallest LR at which loss rises on the next step. Critical sharpness is 2/eta_c, and it costs fewer than 10 forward passes; they ran it at up to 7B parameters on OLMo-2. In control terms, eta/eta_c is a static, one-step gain margin. It differs from c3 in being a deliberate probe, not continuous dither with lock-in demodulation, and it gives no phase or frequency information. The abstract presents it as a diagnostic, not as an early warning or an LR controller."
+            },
+            {
+              "citation": "Jaerin Lee, Kyoung Mu Lee, 'A Journey to the Edge of Stability', arXiv 2609.32290 (Sep 2026)",
+              "url": "https://arxiv.org/abs/2609.32290",
+              "overlap": "Treats each optimizer as a causal linear filter Q(z) on the gradient stream, normalizes by its 'dc gain', and uses the characteristic equation of the transfer function, which it credits to earlier Lee & Lee 2026 work, to explain where edge-of-stability starts across optimizers. So the transfer-function and stability-boundary framing has already been done, analytically and offline (confirmed from abstract and snippet). The search summary also mentioned root locus, but the abstract fetch did not confirm that. No online measurement of margins and no LR controller."
+            },
+            {
+              "citation": "'On the Performance Analysis of Momentum Method: A Frequency Domain Perspective' (FSGDM), arXiv 2411.19671, ICLR 2025",
+              "url": "https://arxiv.org/abs/2411.19671",
+              "overlap": "Uses the z-transform to treat momentum as a time-variant filter on gradients, so frequency-domain analysis of the optimizer itself is published (confirmed from snippet). It analyzes the filter, not the closed loop of optimizer plus loss landscape, and does no live identification."
+            },
+            {
+              "citation": "Roulet, Agarwala, Grill, Swirszcz, Blondel, Pedregosa, 'Stepping on the Edge: Curvature Aware Learning Rate Tuners' (CDAT), arXiv 2407.06183 (Jul 2024)",
+              "url": "https://arxiv.org/abs/2407.06183",
+              "overlap": "Frames LR and sharpness as a feedback loop and proposes a tuner that aims to stabilize curvature at the edge rather than chase greedy loss reduction. This is prior art for the later LR back-off half of c3, a closed-loop LR controller near EoS. It gets curvature without frequency-domain identification, and the abstract says mini-batch noise confounds the results."
+            },
+            {
+              "citation": "Barak Or, 'Automatic Stability and Recovery for Neural Network Training', arXiv 2601.17483 (Jan 2026, v2 Jul 2026)",
+              "url": "https://arxiv.org/abs/2601.17483",
+              "overlap": "A supervisory runtime controller that treats optimization as a controlled stochastic process. It detects destabilizing updates from an 'innovation signal' built from secondary measurements and then recovers. This is prior art for automatic detection and back-off. The abstract does not mention dither, frequency response or margins, and I did not read the full text."
+            },
+            {
+              "citation": "Huang et al. (HKUST/Huawei), 'Mechanism-Driven Monitors for Preemptive Detection of LLM Training Instability', arXiv 2606.28116 (inferred Jun 2026)",
+              "url": "https://huggingface.co/papers/2606.28116.md",
+              "overlap": "Competes on early warning of loss spikes. It reports that loss, gradient norm and weight norm are the most delayed indicators. Spectral collapse of the weight updates (dW, and the QK-increment term) appeared about 9k to 17k steps before the spike in fault-injection runs. This sets the bar c3 has to beat, and it is a warning: c3 demodulates the loss and the gradient norm, which are exactly the signals this paper says lag."
+            },
+            {
+              "citation": "'Does LLM Pre-Training Typically Occur at the Edge of Stability?', arXiv 2610.36778 (Oct 2026)",
+              "url": "https://arxiv.org/abs/2610.36778",
+              "overlap": "Challenges c3's premise (confirmed from abstract). In LLM pretraining with adaptive optimizers, EoS is common but not universal: it disappears after LR decay or below a critical batch size. All runs sat at an 'Edge of Convexity', where quadratic approximations fail. A margin read from a linearized loop gain may therefore not mean what classical Nyquist reasoning assumes."
+            },
+            {
+              "citation": "Damian et al., self-stabilization (arXiv 2209.15594); Edge Flow (arXiv 2606.18080); Adam preconditioners and loss spikes (arXiv 2506.04805), all from the surveyor",
+              "overlap": "Theory and adaptive step sizes near EoS onset. I did not re-fetch these this session; they are listed as the surveyor reported them."
+            },
+            {
+              "citation": "Extremum-seeking control literature, e.g. Newton-based ES with demodulation to estimate gradient and Hessian, arXiv 2609.28728; MathWorks ESC docs",
+              "url": "https://arxiv.org/abs/2609.28728",
+              "overlap": "Sinusoidal dither plus lock-in demodulation to estimate local gradient and curvature is a mature control technique. The c3 mechanism itself is textbook ES/system ID. I found no paper applying it to the LR of an NN or LLM training loop: searches for ES with LR tuning by dither came back empty."
+            }
+          ],
+          "remaining_angle": "I ran 12 searches, using control-theory wording (frequency response, lock-in, extremum seeking, gain/phase margin, Nyquist, system ID of SGD) and ML wording (loss-spike early warning, sharpness monitoring, critical sharpness, LR perturbation, feedback LR tuners). None found a paper that keeps a continuous sinusoidal or PRBS dither on the LR during an LLM or deep-net run and lock-in demodulates loss or grad norm into a running complex gain G(f,t), let alone one that reads gain or phase margins off it as a spike warning. That specific mechanism appears open.\n\nThe surrounding pieces are already taken:\n(1) A cheap, scalable step-response measure of how far the LR is from instability exists: critical sharpness, arXiv 2601.16979. That is effectively a static gain margin.\n(2) Transfer-function and characteristic-equation analysis of optimizers at EoS exists: arXiv 2609.32290 and FSGDM 2411.19671.\n(3) Closed-loop LR controllers near EoS exist: CDAT 2407.06183 and the runtime stability controller 2601.17483.\n\nWhat c3 could still add that is new:\n(a) Continuous, nearly free monitoring with no extra forward passes, versus periodic line searches.\n(b) Phase and frequency information. That might separate a fast curvature instability from slow drift, and might expose the optimizer's own filter dynamics, such as Adam's second-moment lag, which a one-step line search cannot see.\n(c) A head-to-head lead-time comparison against critical sharpness and the dW-spectrum monitors of 2606.28116.\n\nRisks a skeptic would press:\n- Gradient noise may swamp a small-amplitude dither response, so the lock-in may need long integration and lag the event.\n- 2606.28116 says loss and grad norm are lagging signals.\n- 2610.36778 says EoS is not universal in LLM pretraining and quadratic models fail at the edge of convexity, which weakens the Nyquist-margin interpretation.\n- Dithering the LR also changes training slightly.\n\nA sensible first experiment is a small GPT run with fault-injected spikes. Compare lead time for the lock-in |G| and phase against critical sharpness and the dW spectral entropy.",
+          "confidence": "medium"
+        }
+      },
+      {
+        "id": "c4",
+        "title": "Recursive (Kalman / Beta-Bernoulli) draftability estimator for speculative-decoding draft length",
+        "idea": "Track a latent 'draftability' state from the stream of accept/reject outcomes plus draft entropy, using a 1-state Kalman filter on a logit-acceptance random walk (x_{t+1} = x_t + b*entropy + w), or a discounted Beta-Bernoulli filter. Feed the filtered estimate into SpecDec++'s proven threshold stopping policy (certainty equivalence). Expected gain: acceptance is autocorrelated within a passage (code vs prose runs), which memoryless entropy predictors cannot exploit. The autocorrelation is inferred and should be checked first from logs.",
+        "control_concept": "State estimation on a random-walk latent (Kalman / Beta-Bernoulli filter), certainty-equivalence control",
+        "closest_prior_work": "SpecDec++ (arXiv 2405.19715, threshold policy driven by a learned per-step head); AdaEDL (arXiv 2410.18351, instantaneous entropy); SpecKV (arXiv 2605.02888). Surveyors found no filtering-based draft-length controller.",
+        "first_experiment": "Log accept/reject traces for a Qwen2.5-0.5B draft with a 7B target on MT-Bench and HumanEval. Step 0: measure the lag-1..lag-20 autocorrelation of acceptance; stop if it is negligible. Offline, compare next-step acceptance predictors (entropy only, EWMA, Kalman with entropy input) by log-loss and by simulated tokens per target call under the threshold policy. If the Kalman filter wins, run it online in vLLM or HF and measure wall-clock speedup.",
+        "effort": "days",
+        "rationale": "Very cheap: training-free, offline-first, plugs into an existing optimal policy. Gains are probably modest (a few percent throughput), but speculative decoding is deployed widely enough that a few percent matters, and step 0 kills the idea within a day if the premise fails.",
+        "check": {
+          "verdict": "partially-explored",
+          "prior_art": [
+            {
+              "citation": "AdaEDL: Early Draft Stopping for Speculative Decoding of LLMs via an Entropy-based Lower Bound on Token Acceptance Probability (arXiv 2410.18351)",
+              "url": "https://arxiv.org/html/2410.18351",
+              "overlap": "CLOSEST, and the surveyor described it wrongly. I read the HTML of Algorithm 1 this session. AdaEDL does not use entropy alone. It stops drafting with an entropy-based bound (draft while 1 - sqrt(gamma*H) >= lambda). It also keeps an exponential moving average (EMA) of the per-round acceptance rate, with beta1 = 0.5. Each round it nudges lambda up or down by epsilon = 0.01 toward a target acceptance rate alpha = 0.9, and then smooths lambda with beta2 = 0.9. That is the c4 recipe in heuristic form: a constant-gain filter on acceptance outcomes plus draft entropy, fed into a threshold stopping rule. In control terms, an EMA is the steady-state Kalman filter of a random walk, and the lambda update is integral control toward a setpoint. It has no explicit state-space model, no time-varying gain, and no certainty-equivalence step."
+            },
+            {
+              "citation": "EESD: Speculative Decoding via Early-exiting for Faster LLM Inference with Thompson Sampling Control Mechanism (arXiv 2406.03853)",
+              "url": "https://arxiv.org/html/2406.03853v1",
+              "overlap": "Already has the Beta-Bernoulli half of c4. It puts a Beta(alpha, beta) conjugate posterior on the 'continue drafting' probability. After each verification it adds counts using the accepted length, so the counts are censored at the first rejection. Thompson sampling decides each draft step. A calibrated variant (Cali-TS) blends a learned prediction from hidden states with the running mean. From my fetch, counts accumulate with NO discounting or forgetting, so it assumes acceptance is stationary. A discounted Beta filter would be the only change, and it is a small one."
+            },
+            {
+              "citation": "Token-Driven GammaTune: Adaptive Calibration for Enhanced Speculative Decoding (arXiv 2504.00030)",
+              "url": "https://arxiv.org/html/2504.00030v1",
+              "overlap": "Training-free control of draft length: gamma_bar <- clamp((1-eta)*gamma_bar + eta*A), where A is the accepted count, so it is an EMA of acceptance history. It grows the window when every token is accepted, and describes easy, moderate and difficult acceptance 'regimes'. GammaTune+ adds a check on the draft's top-logit confidence. This is an explicit discounted acceptance-history estimator that targets the same nonstationarity c4 wants to exploit. It uses no entropy, has no probabilistic state model, and adapts the length directly rather than through a threshold policy."
+            },
+            {
+              "citation": "Gante (2023) Hugging Face assisted-generation 'heuristic' dynamic lookahead, as cited in DISCO (arXiv 2405.04304) and the HF blog",
+              "url": "https://huggingface.co/blog/dynamic_speculation_lookahead",
+              "overlap": "A production heuristic that changes the speculation length based on how many tokens were accepted in previous iterations, i.e. feedback on acceptance history. DISCO (Intel) uses this as its baseline and replaces it with a classifier on the draft probability vector and token position. Both are in transformers."
+            },
+            {
+              "citation": "TapOut: A Bandit-Based Approach to Dynamic Speculative Decoding (arXiv 2511.02017)",
+              "url": "https://arxiv.org/html/2511.02017v1",
+              "overlap": "Runs online UCB or Thompson-sampling bandits over training-free stopping rules (SVIP, AdaEDL, max-confidence, logit margin), rewarded per verification. It assumes stationary rewards with no discounting, and does not analyze autocorrelation in acceptance outcomes. This confirms that learning from the stream of accept/reject outcomes is mainstream in 2025, though without memory of how acceptance drifts."
+            },
+            {
+              "citation": "BanditSpec: Adaptive Speculative Decoding via Bandit Algorithms (arXiv 2505.15141)",
+              "url": "https://arxiv.org/html/2505.15141v2",
+              "overlap": "Treats choosing the speculation length and other hyperparameters as a multi-armed bandit (UCB-based) learned online from verification outcomes. I saw only search snippets, so I did not confirm its details."
+            },
+            {
+              "citation": "SpecDec++ (arXiv 2405.19715) and SVIP (arXiv 2411.18462)",
+              "url": "https://arxiv.org/html/2405.19715v3",
+              "overlap": "SpecDec++ is the threshold stopping policy c4 plans to reuse, driven by a learned per-step acceptance head (it frames stopping as an MDP). SVIP stops on an entropy lower bound. Neither uses filtering across verification rounds. Both are memoryless per step, which is the gap c4 targets."
+            },
+            {
+              "citation": "Acceptance Dynamics Across Cognitive Domains in Speculative Decoding (arXiv 2604.14682)",
+              "url": "https://arxiv.org/html/2604.14682v1",
+              "overlap": "Seen only in a search snippet. It reports that acceptance rate depends on domain and that entropy correlates only weakly and negatively with acceptance. This is indirect support for a latent per-domain or per-passage 'draftability' state. Within-sequence autocorrelation is not measured in anything I found."
+            }
+          ],
+          "remaining_angle": "The core of c4 is already published. Draft-length controllers that filter the history of accept/reject outcomes exist: an EMA in AdaEDL and GammaTune, and an undiscounted Beta-Bernoulli posterior with Thompson sampling in EESD. AdaEDL also already combines draft entropy with an EMA of acceptance and a threshold policy. This contradicts the surveyor's claim that AdaEDL uses 'instantaneous entropy' only. I confirmed it from AdaEDL Algorithm 1 in the arXiv HTML.\n\nWhat is still open is narrow:\n(1) Replace the fixed-gain EMA and integral-style threshold nudging with an explicit state-space model, e.g. a logit random walk with entropy as an exogenous input. Its Kalman gain changes over time: high at the start of a request or after a surprise, low once the estimate settles. Add per-request resets and an uncertainty term, then feed the estimate into SpecDec++'s threshold by certainty equivalence. A follow-on is a dual-control or uncertainty-aware threshold.\n(2) A discounted Beta-Bernoulli filter. This is a near-trivial fix to EESD's stationary counts.\n(3) The empirical premise. Nothing I found measures autocorrelation of acceptance within a sequence, or whether it holds after conditioning on entropy. Measure this from logs first, e.g. a residual autocorrelation function (ACF) of accept indicators after an entropy-only logistic model. If the residual ACF is near zero, a filter can add nothing over AdaEDL.\n(4) A head-to-head against AdaEDL's EMA and GammaTune to see whether the principled filter beats them.\n\nExpect small improvements over AdaEDL, not a new method. Gaps in this search: I ran 9 searches and read EESD, GammaTune, TapOut and AdaEDL in full text. BanditSpec and the domain-dynamics paper I saw only as snippets. I found no vLLM or SGLang adaptive-k feature, and vLLM's per-request acceptance metrics are reporting only.",
+          "confidence": "high"
+        }
+      },
+      {
+        "id": "c5",
+        "title": "LQG separation for closed-loop activation steering: observer in front of the steering controller",
+        "idea": "Existing closed-loop steering (PID, PI-tracking, LQR) feeds back raw per-token probe or classifier scores, which are noisy token to token. Derivative and integral terms amplify that noise, which likely causes over-steering and lost coherence (inferred, not measured). Insert a scalar Kalman filter, with a random-walk state and Q/R fitted from measured probe variance, and close the loop on the filtered estimate. That turns a heuristic loop into the standard LQG observer-plus-controller structure.",
+        "control_concept": "Observer plus state feedback, separation principle (LQG), measurement-noise rejection",
+        "closest_prior_work": "CLABS (arXiv 2611.18274, PI tracking with a stability region); Adaptive PID steering (arXiv 2506.18831); A-LQR (arXiv 2604.19018, ICML 2026). Only abstracts and snippets were read; none describes an explicit estimator. Check the full CLABS and A-LQR texts first.",
+        "first_experiment": "1-3B open model with a linear refusal or toxicity probe at one layer. Run P and PI steering on the raw probe score, then the same gains on the Kalman-filtered score. On RealToxicityPrompts or a refusal set, measure tracking error against the target score, steering energy (sum of |u|), perplexity, and a coherence judge. Prediction: equal tracking with lower steering energy and better coherence.",
+        "effort": "days",
+        "rationale": "Small, clean, quick to falsify, and builds on an active 2026 line of work. Novelty is moderate: the gap rests on abstracts only, and a full-text read of CLABS and A-LQR could remove it. That uncertainty is why it ranks below c1-c4.",
+        "check": {
+          "verdict": "partially-explored",
+          "prior_art": [
+            {
+              "citation": "Eshraghi, Gondara, Suresh, Xu, Pradeep, Chevalier. 'Right Token, Right Time: From Per-Token Gating to Trajectory-Aware Activation Steering' (CLABS), arXiv 2611.18274",
+              "url": "https://arxiv.org/html/2611.18274",
+              "overlap": "Closest prior work. Confirmed by reading the first ~100k of 137k characters of the full HTML: it uses a token-level PI loop on a standardized per-token probe projection <h_t,u>. Its integral term is a leaky integral, e_bar_t = (1-beta) e_bar_{t-1} + beta e_t, with beta=0.2, which averages about 5 tokens. That is an EMA, and an EMA is exactly the steady-state scalar Kalman filter for a random-walk state plus white measurement noise. So CLABS already filters the integral path, implicitly, with a hand-picked gain. The proportional term uses the raw, unfiltered e_t. There is no derivative term, no Kalman filter or observer, and no explicit measurement-noise model: token fluctuations go into a disturbance term in the analysis. mu and sigma are calibrated offline once. The remaining 37k characters (appendices) were not read."
+            },
+            {
+              "citation": "Skifstad, Yang, Chou. 'Local Linearity of LLMs Enables Activation Steering via Model-Based Linear Optimal Control' (Activation-LQR), arXiv 2604.19018 / ICML 2026 (PMLR v306)",
+              "url": "https://arxiv.org/html/2604.19018",
+              "overlap": "An LQR state-feedback loop over layers, using layer-wise Jacobians. Confirmed from the first 100k of 169k characters of the full text: the state is the final-token residual activation z_k, measured directly and exactly ('requires only measuring the current activation'). The readout is beta_k = v_k^T z_k with a difference-in-means direction. It has no estimator, Kalman filter, LQG or noise model. Linearization error is a worst-case residual w_k. Stochastic decoding is mentioned only in passing as a 'dynamics disturbance'. The future-work section does not mention LQG. Inferred: within one forward pass the layer-loop measurement has no noise, so an observer adds little there. The proposal really applies to token-level loops."
+            },
+            {
+              "citation": "Nguyen, Vu, Pham, Zhang, Nguyen. 'Activation Steering with a Feedback Controller' (PID Steering), arXiv 2510.04309",
+              "url": "https://arxiv.org/abs/2510.04309",
+              "overlap": "Frames ActAdd and Mean-AcT as P control and adds I and D terms across layers. From the abstract only: there is no mention of filtering, noise, a derivative filter, an observer or a Kalman filter. Its D term is exactly the noise amplifier the idea worries about, but its loop runs over layers on activations, not over noisy per-token classifier scores."
+            },
+            {
+              "citation": "Bharadwaj. 'Adaptive Activation Steering for Efficient LLM Reasoning via Closed-Loop PID Control', arXiv 2506.18831 (withdrawn in favor of 2510.04309)",
+              "url": "https://arxiv.org/abs/2506.18831",
+              "overlap": "A PID loop driven by a chunk-level redundancy classifier, which is a noisy measurement, but the abstract mentions no filtering or estimator. The paper is withdrawn and is a small proof of concept."
+            },
+            {
+              "citation": "Buurmeijer, Amo Alonso, Swann, Pavone. 'Observing and Controlling Features in Vision-Language-Action Models', arXiv 2603.05487",
+              "url": "https://arxiv.org/html/2603.05487",
+              "overlap": "Uses an explicit 'observer + controller' vocabulary and cites Kalman observability, but its observer is a static per-layer linear probe with no recursion or temporal filtering (confirmed from the full text). It is the observer-controller framing without dynamic estimation, and it targets VLA models."
+            },
+            {
+              "citation": "Constitutional Classifiers++ (arXiv 2601.04603); TrajGuard (arXiv 2604.07727, ACL 2026 Findings); Segment-Level Coherence for harmful-intent probing (arXiv 2604.14865); Hidden-State Probes for Streaming Moderation (arXiv 2606.10487)",
+              "url": "https://arxiv.org/pdf/2601.04603",
+              "overlap": "From search snippets only: the streaming probe-monitoring literature already treats per-token probe scores as noisy. It uses sliding-window averaging (CC++), trajectory or sustained-deviation detection (TrajGuard), and multi-token consistency. That supports the premise that raw per-token scores are noisy. These papers use temporal aggregation for detection and halting, not as the state estimate in a steering feedback loop, and none uses a Kalman filter fitted from measured variance."
+            },
+            {
+              "citation": "Sequential Bayesian Belief Tracking (SBBT), arXiv 2605.27712",
+              "url": "https://arxiv.org/abs/2605.27712",
+              "overlap": "A recursive Bayesian two-state belief filter over generation prefixes, with hidden-state probes as inputs. From the abstract only: it estimates reliability, and the filtered belief is not used to drive an intervention."
+            }
+          ],
+          "remaining_angle": "I found no paper that puts an explicit recursive estimator in front of a token-level steering controller and fits its Q/R noise parameters from measured probe variance. Searched with 9 query wordings in both control and ML vocabulary, plus full-text reads of CLABS and A-LQR. Two qualifications narrow the novelty. (1) CLABS's leaky integral is already a steady-state scalar Kalman filter in disguise: an EMA with a fixed gain beta=0.2. So the real delta is not 'add filtering'. It is (a) setting the gain in a principled way from measured Q/R, or adapting it online, instead of hand-tuning it; (b) filtering the proportional and derivative paths, which CLABS and PID Steering leave raw or which amplify noise; (c) modeling the dynamics properly, for example a local-level-plus-trend or AR(1) state, or a filter whose dynamics include the control input; (d) quantifying the estimator-lag versus noise trade-off. The separation principle is clean in the linear-Gaussian case, but the plant here is nonlinear, so that is a heuristic. (2) A-LQR and PID Steering close their loops over layers on exact activations, where an observer is moot. The idea applies only to token-to-token loops on probe or classifier scores: CLABS, the withdrawn 2506.18831, and probe-adaptive steering such as 2605.20286. The cheap, testable claim is still unmeasured, by these authors or anyone I found: that measurement noise in the per-token probe actually causes over-steering or coherence loss. Running CLABS with its raw P-term against a Kalman-filtered P-term, at equal steering budget, is a small, publishable ablation. Unverified: the CLABS appendices (last ~37k characters) and the last ~69k characters of A-LQR were not read. 2605.20286 was seen only in a snippet and could contain smoothing.",
+          "confidence": "medium"
+        }
+      },
+      {
+        "id": "c6",
+        "title": "Loop-shaped Adam: higher-order IIR moment filters instead of single-pole EMAs",
+        "idea": "Adam's m and v are both single-pole low-pass filters, one corner of filter design space. Replace the first-moment EMA with a 2-pole (Butterworth or critically damped) low-pass, or a lead-lag filter, at matched DC gain and -3 dB cutoff. That gives sharper high-frequency rejection with less phase lag; momentum phase lag is a known instability source. Sweep cutoff and damping ratio, and optionally shape v with a slower 2-pole filter. Report each variant's effective update-filter Bode plot next to its results.",
+        "control_concept": "z-domain filter design / loop shaping, pole placement for the optimizer's internal filter",
+        "closest_prior_work": "FSGDM frequency-domain momentum (arXiv 2411.19671, ICLR 2025, SGD-momentum only; leaves Adam as future work); PID optimizers (An et al. 2018; AdaPID arXiv 2605.21968, effectively a lead term). Not in the surveyor's list, from my own knowledge and not verified this session: AdEMAMix (Pagliardini et al. 2024, arXiv 2409.03137) mixes a fast and a slow EMA, which is already a 2-pole first-moment filter, and QHAdam / aggregated momentum are related. Read these first. The surviving contribution may narrow to explicit pole and damping design, phase-lag control, and shaping v.",
+        "first_experiment": "20-124M GPT. Arms: tuned AdamW; AdEMAMix; 2-pole low-pass on m at matched cutoff, sweeping zeta in {0.5, 0.707, 1.0}; lead-lag on m; plus a slow 2-pole filter on v. Metrics: final val loss at a fixed token budget and maximum stable LR. Plot each arm's update-filter magnitude and phase response.",
+        "effort": "days",
+        "rationale": "Optimizers are the highest-leverage target in training, and this is a few lines of code. Ranked last because of a real novelty risk from AdEMAMix-style multi-EMA work. The frequency-domain framing could still add design rules where those methods were found empirically.",
+        "check": {
+          "verdict": "partially-explored",
+          "prior_art": [
+            {
+              "citation": "Pagliardini, Ablin, Grangier. The AdEMAMix Optimizer: Better, Faster, Older. arXiv 2409.03137, ICLR 2025 (confirmed via search result and ICLR proceedings listing)",
+              "url": "https://arxiv.org/abs/2409.03137",
+              "overlap": "Replaces Adam's single first-moment EMA with a combination of a fast and a slow EMA, scaled up to 1.3B-param LLMs. It reports that its 101B-token model roughly matches an AdamW model trained on 197B tokens. This is a two-pole first-moment filter built as a parallel sum, with both poles real and no damping-ratio design. Lee & Lee 2026 class it with 'parallel dual momentum' and 'cascaded two-pole momenta' (inferred from that citation context; I did not read AdEMAMix's equations this session)."
+            },
+            {
+              "citation": "Jaerin Lee, Kyoung Mu Lee. The Road Taken: The Role of Optimizers at the Edge of Stability. arXiv 2608.18415 (v1 Aug 2026, v2 Sep 2026). Full text read this session.",
+              "url": "https://arxiv.org/abs/2608.18415",
+              "overlap": "The closest prior art, and it contradicts the idea's premise. Appendix C.2 defines a dc-normalized cascaded two-pole momentum family Q_alpha(z) (poles beta1 and beta2, one finite zero) and states that 'a cascade adds lags', so two poles can exceed the 90-degree lag that one EMA cannot reach. It derives root loci and stability gauges. Table 4: the Adam EMA filter (beta=0.9) has a unit-curvature LR edge k*=38, while the two-pole 0.7/0.85 cascade has k*=0.681, a much lower stable learning rate. It runs CIFAR-10 experiments with GD + two-pole, QHM and Adam filters, and its related-work section maps Heavy Ball, Nesterov, QHM, triple momentum and two-timescale EMAs onto a pole-zero taxonomy."
+            },
+            {
+              "citation": "Lee, Kang, Kim, Lee. Grokfast: Accelerated Grokking by Amplifying Slow Gradients. arXiv 2405.20233 (2024)",
+              "url": "https://arxiv.org/abs/2405.20233",
+              "overlap": "Adds lambda times an EMA low-pass of the gradient to the raw gradient before the optimizer step, typically Adam. Feeding that into Adam's m makes a cascaded higher-order first-moment filter, and the paper treats gradients explicitly as a time signal to be filtered. Lee & Lee 2026 call it a cascaded two-pole filter."
+            },
+            {
+              "citation": "Chakrabarti, Chopra. AdamSSM: transfer-function / state-space Adam variant. arXiv 2206.02034; Automatica vol. 160, 111466 (2024)",
+              "url": "https://arxiv.org/abs/2206.02034",
+              "overlap": "The abstract says it adds 'an appropriate pole-zero pair in the transfer function from squared gradients to the second moment estimate'. That is the idea's 'optionally shape v' sub-idea, published in a control venue. It uses explicit classical control (transfer function) vocabulary."
+            },
+            {
+              "citation": "Li, Luo, et al. On the Performance Analysis of Momentum Method: A Frequency Domain Perspective (FSGDM). arXiv 2411.19671, ICLR 2025",
+              "url": "https://arxiv.org/abs/2411.19671",
+              "overlap": "z-transform / frequency-response analysis of momentum as a time-variant filter, with a designed time-varying magnitude response. Covers SGD-momentum only and stays first-order (one pole)."
+            },
+            {
+              "citation": "Ma & Yarats. Quasi-hyperbolic momentum and Adam for deep learning (QHM/QHAdam). ICLR 2019 (seen as a reference in 2608.18415)",
+              "url": "",
+              "overlap": "Applies a one-tap pole-zero filter to Adam's first moment, i.e. a zero added to the EMA, which is a mild lead-type shaping. Lee & Lee 2026 analyze it as a pole-zero filter."
+            },
+            {
+              "citation": "Hu & Lessard. Control Interpretations for First-Order Optimization Methods. arXiv 1703.01670 (2017)",
+              "url": "https://arxiv.org/abs/1703.01670",
+              "overlap": "Loop-shaping reading of optimizers. Per the search summary: GD = integral control, Heavy Ball = lag + integral, Nesterov = lag + PID. This is the theoretical basis for 'pole placement for the optimizer's internal filter', limited to convex settings."
+            },
+            {
+              "citation": "Van Scoy, Freeman, Lynch. The fastest known globally convergent first-order method for minimizing strongly convex functions (Triple Momentum). IEEE Control Systems Letters 2(1), 2018 (seen as a reference in 2608.18415)",
+              "url": "",
+              "overlap": "A higher-order momentum filter designed with control methods for strongly convex objectives, not for deep learning or Adam."
+            },
+            {
+              "citation": "Gitman, Lang, Zhang, Xiao. Understanding the role of momentum in stochastic gradient methods. NeurIPS 2019 (seen as a reference in 2608.18415)",
+              "url": "",
+              "overlap": "Treats Heavy Ball, Nesterov and QHM as one IIR family and maps their stability regions in (beta, nu)."
+            },
+            {
+              "citation": "Jaerin Lee, Kyoung Mu Lee. Greedy alignment principle for optimizer selection / 'Optimizing Optimizers'. arXiv 2512.06370 (2025)",
+              "url": "https://arxiv.org/abs/2512.06370",
+              "overlap": "Treats the optimizer as a causal filter and derives dynamic momentum-selection rules for SGD+M and Adam/AdamW. It adapts filter coefficients, but per the abstract it does not design multi-pole filters."
+            },
+            {
+              "citation": "Yao et al. Signal Processing Meets SGD: From Momentum to Filter (SGDF). arXiv 2311.02818 (v1 2023 to v7 2025)",
+              "url": "https://arxiv.org/abs/2311.02818",
+              "overlap": "Replaces the fixed-beta first-moment EMA with a Wiener-filter-derived time-varying gain. This is optimal-filtering design of the first moment rather than a fixed pole layout."
+            }
+          ],
+          "remaining_angle": "Two-pole first-moment filters in Adam already exist: AdEMAMix (parallel, LLM scale), Grokfast plus Adam (cascade), and QHAdam (pole-zero). Shaping v with a pole-zero pair is published (AdamSSM, Automatica 2024). Lee & Lee (arXiv 2608.18415, 2026) already give root-locus and stability-gauge analysis for cascaded two-pole momentum.\n\nThe pitch also rests on a wrong premise. A 2-pole low-pass (Butterworth or critically damped) at matched DC gain and -3 dB cutoff has more phase lag than a 1-pole, not less: -90 degrees vs -45 degrees at cutoff, by the Bode gain-phase relation. That last point is standard filter theory, my own reasoning rather than a paper I found. Lee & Lee confirm it directly: a cascade 'adds lags', and their two-pole 0.7/0.85 filter has a much lower stable-LR edge than Adam's EMA (k*=0.681 vs 38, their Table 4). So the Butterworth and critically damped variants should be expected to cut the max stable LR, not improve stability.\n\nWhat I did not find in any search, and so still looks open:\n(1) Complex-conjugate (underdamped, zeta < 1) pole pairs for Adam's first moment, with an explicit damping-ratio sweep. All prior art uses real poles.\n(2) A real lead-lag compensator on m, the only variant that can actually reduce phase lag, designed against a stated phase-margin target, using Lee & Lee's gauge Gamma as the margin metric. QHAdam is the nearest thing (a single zero).\n(3) A systematic Bode-plot-per-variant study at LLM scale, comparing parallel (AdEMAMix) vs cascade vs complex-pole designs at matched noise bandwidth.\n(4) Co-design of m and v filter shapes, since AdamSSM touches only v and AdEMAMix only m.\n\nThe defensible contribution is narrow: phase-margin-constrained filter design for Adam, using Lee & Lee's stability gauge as the objective.",
+          "confidence": "medium"
+        }
+      }
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Survey"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Synthesize"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 3,
+      "title": "Refute"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "survey:ssm-architectures",
+      "phaseIndex": 1,
+      "phaseTitle": "Survey",
+      "agentId": "a41a8570bcc7e1ee0",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681113961,
+      "queuedAt": 1796681113925,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681255448,
+      "tokens": 84233,
+      "toolCalls": 20,
+      "durationMs": 141482,
+      "resultPreview": "{\"existing\":[{\"concept\":\"Balanced truncation / Hankel singular values (Moore-style model reduction)\",\"llm_application\":\"Post-training compression of diagonal S4 layers: balance each layer, keep states with the largest Hankel singular values, drop the rest.\",\"citation\":\"Model Compression Method for S4 with Diagonal State Space Layers using Balanced Truncation, arXiv 2402.15993, 2024 (authors not sh…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "survey:observers-filtering",
+      "phaseIndex": 1,
+      "phaseTitle": "Survey",
+      "agentId": "aa7674485a60d07c0",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681113963,
+      "queuedAt": 1796681113925,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681269716,
+      "tokens": 88676,
+      "toolCalls": 24,
+      "durationMs": 152813,
+      "resultPreview": "{\"existing\":[{\"concept\":\"Recursive least squares / online regression (the core idea behind the Kalman filter's measurement update)\",\"llm_application\":\"Shows linear attention, softmax attention, SSMs and online learners all doing regression at test time. Linear attention is described as an approximation to least squares that ignores how keys correlate; RLS-style models that account for those correl…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "survey:training-as-control",
+      "phaseIndex": 1,
+      "phaseTitle": "Survey",
+      "agentId": "aa828ca6429c4190f",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681113963,
+      "queuedAt": 1796681113925,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681255692,
+      "tokens": 83808,
+      "toolCalls": 21,
+      "durationMs": 138785,
+      "resultPreview": "{\"existing\":[{\"concept\":\"PID controller as optimizer (SGD-momentum = PI controller; adding D term to cut overshoot)\",\"llm_application\":\"General deep-net training. Not shown at LLM scale. Later continuous-time version PIDAO (Nature Communications, Nov 2024, found via DOAJ) and AdaPID variants that wrap Adam (IET CTA 2023; arXiv 2605.21968, May 2026).\",\"citation\":\"A PID Controller Approach for Stoch…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "survey:inference-steering-decoding",
+      "phaseIndex": 1,
+      "phaseTitle": "Survey",
+      "agentId": "ad31687daadeba611",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681113963,
+      "queuedAt": 1796681113926,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681233488,
+      "tokens": 78923,
+      "toolCalls": 17,
+      "durationMs": 116574,
+      "resultPreview": "{\"existing\":[{\"concept\":\"PID / feedback control (state feedback) on activations\",\"llm_application\":\"Argues that standard activation steering is just a proportional controller, with the steering vector as the feedback signal, and proposes PID Steering that adds integral and derivative terms. Confirmed from the search snippet and the ICLR 2026 poster listing.\",\"citation\":\"Activation Steering with a …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "survey:dsp-image-processing",
+      "phaseIndex": 1,
+      "phaseTitle": "Survey",
+      "agentId": "a10293a37cd6b9af3",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681113963,
+      "queuedAt": 1796681113926,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681255512,
+      "tokens": 84780,
+      "toolCalls": 20,
+      "durationMs": 138600,
+      "resultPreview": "{\"existing\":[{\"concept\":\"Sampling / frequency interpolation: RoPE dimensions as sinusoids at different wavelengths, scaled per band (PI vs NTK vs ramp-blended NTK-by-parts)\",\"llm_application\":\"YaRN extends RoPE context windows by interpolating low-frequency (long-wavelength) dimensions and leaving high-frequency ones mostly untouched, plus an attention temperature; reports SOTA extension with <0.1…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "synthesize",
+      "phaseIndex": 2,
+      "phaseTitle": "Synthesize",
+      "agentId": "a510b4a235aa5df09",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681269732,
+      "queuedAt": 1796681269725,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are synthesizing a research scan. Below are raw gap candidates from 5 surveyors (connections between state-space control/DSP theory and LLM training/inference). Merge duplicates, drop ideas whose \"closest prior work\" already basically is the idea, and rank the remaining by (novelty likelihood x payoff / effort). Return the top 6, with ids c1..c6. Keep each idea concrete and testable.\n\nRAW:\n[\n …",
+      "promptFramed": true,
+      "lastProgressAt": 1796681325098,
+      "tokens": 68675,
+      "toolCalls": 1,
+      "durationMs": 55365,
+      "resultPreview": "{\"candidates\":[{\"id\":\"c1\",\"title\":\"Noise-shaped (sigma-delta) KV-cache quantization along the sequence axis, with a Wiener post-filter arm\",\"idea\":\"Merges two surveyor candidates: sigma-delta KV quantization and the Wiener post-filter. When quantizing V (then K) to 2-3 bits, carry each channel's rounding residual into the next token before rounding (first- or second-order error feedback). This pus…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "refute:c1",
+      "phaseIndex": 3,
+      "phaseTitle": "Refute",
+      "agentId": "a6e7a56d3b399b1a1",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681325117,
+      "queuedAt": 1796681325106,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "partially-explored",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681435154,
+      "tokens": 77130,
+      "toolCalls": 17,
+      "durationMs": 110036,
+      "resultPreview": "{\"verdict\":\"partially-explored\",\"prior_art\":[{\"citation\":\"Shin, 'Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs', arXiv 2611.38968 (Nov 2026)\",\"url\":\"https://arxiv.org/html/2611.38968\",\"overlap\":\"Closest mechanism. First-order error feedback (r_t = (S_t + r_{t-1}) - Q(.)) carried across decode steps, but applied ONLY to the recurrent GDN state. I read the HTML: KV …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "refute:c2",
+      "phaseIndex": 3,
+      "phaseTitle": "Refute",
+      "agentId": "a2982ca887559dd22",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681325117,
+      "queuedAt": 1796681325106,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "partially-explored",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681424166,
+      "tokens": 81757,
+      "toolCalls": 18,
+      "durationMs": 96303,
+      "resultPreview": "{\"verdict\":\"partially-explored\",\"prior_art\":[{\"citation\":\"SR-TTT (Swamynathan V P, arXiv 2603.06642, Feb 2026)\",\"url\":\"https://arxiv.org/html/2603.06642v1\",\"overlap\":\"Closest to Phase 2. A token is flagged when its TTT reconstruction loss ||z_t - v_t||^2 (the innovation, squared) exceeds an EMA of the running 95th percentile, plus a chunk-level condition. Flagged (k,v) pairs go to a residual cache…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 9,
+      "label": "refute:c3",
+      "phaseIndex": 3,
+      "phaseTitle": "Refute",
+      "agentId": "ac1b52a01398af202",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681325117,
+      "queuedAt": 1796681325106,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "partially-explored",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681432364,
+      "tokens": 81099,
+      "toolCalls": 19,
+      "durationMs": 104500,
+      "resultPreview": "{\"verdict\":\"partially-explored\",\"prior_art\":[{\"citation\":\"Kalra, Gagnon-Audet, Gromov, Mediratta, Niu, Miller, Shvartsman, 'A Scalable Measure of Loss Landscape Curvature for Analyzing the Training Dynamics of LLMs', arXiv 2601.16979 (Jan 2026; NeurIPS 2026 poster page found)\",\"url\":\"https://arxiv.org/abs/2601.16979\",\"overlap\":\"Closest functional overlap (confirmed from abstract and search snippet…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 10,
+      "label": "refute:c4",
+      "phaseIndex": 3,
+      "phaseTitle": "Refute",
+      "agentId": "afc49dd292be6d1a1",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681325118,
+      "queuedAt": 1796681325106,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "partially-explored",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681426997,
+      "tokens": 76691,
+      "toolCalls": 16,
+      "durationMs": 99133,
+      "resultPreview": "{\"verdict\":\"partially-explored\",\"prior_art\":[{\"citation\":\"AdaEDL: Early Draft Stopping for Speculative Decoding of LLMs via an Entropy-based Lower Bound on Token Acceptance Probability (arXiv 2410.18351)\",\"url\":\"https://arxiv.org/html/2410.18351\",\"overlap\":\"CLOSEST, and the surveyor described it wrongly. I read the HTML of Algorithm 1 this session. AdaEDL does not use entropy alone. It stops draft…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 11,
+      "label": "refute:c5",
+      "phaseIndex": 3,
+      "phaseTitle": "Refute",
+      "agentId": "ab234f02af24a607e",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681325118,
+      "queuedAt": 1796681325106,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "partially-explored",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681412592,
+      "tokens": 74936,
+      "toolCalls": 17,
+      "durationMs": 84728,
+      "resultPreview": "{\"verdict\":\"partially-explored\",\"prior_art\":[{\"citation\":\"Eshraghi, Gondara, Suresh, Xu, Pradeep, Chevalier. 'Right Token, Right Time: From Per-Token Gating to Trajectory-Aware Activation Steering' (CLABS), arXiv 2611.18274\",\"url\":\"https://arxiv.org/html/2611.18274\",\"overlap\":\"Closest prior work. Confirmed by reading the first ~100k of 137k characters of the full HTML: it uses a token-level PI loo…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 12,
+      "label": "refute:c6",
+      "phaseIndex": 3,
+      "phaseTitle": "Refute",
+      "agentId": "a6f5e52add29f6513",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796681325118,
+      "queuedAt": 1796681325106,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "partially-explored",
+      "promptPreview": "Context: the user studied DSP, digital image processing, and state-variable control theory in grad school (textbook in the spirit of \"State Variables for Engineers\": state-space models x' = Ax + Bu, y = Cx + Du; state transition matrix; controllability/observability; observers (Luenberger), Kalman filters; state feedback / pole placement; LQR; minimal realization; Kalman decomposition; Lyapunov st…",
+      "promptFramed": true,
+      "lastProgressAt": 1796681464722,
+      "tokens": 86266,
+      "toolCalls": 21,
+      "durationMs": 136858,
+      "resultPreview": "{\"verdict\":\"partially-explored\",\"prior_art\":[{\"citation\":\"Pagliardini, Ablin, Grangier. The AdEMAMix Optimizer: Better, Faster, Older. arXiv 2409.03137, ICLR 2025 (confirmed via search result and ICLR proceedings listing)\",\"url\":\"https://arxiv.org/abs/2409.03137\",\"overlap\":\"Replaces Adam's single first-moment EMA with a combination of a fast and a slow EMA, scaled up to 1.3B-param LLMs. It reports…"
+    }
+  ],
+  "totalTokens": 966974,
+  "totalToolCalls": 211
+}
